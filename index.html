@@ -41,7 +41,12 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 .hero h1 span { color: #ffdb87; }
 .hero-copy p { font-size: clamp(17px, 1.9vw, 22px); color: #f4e2c0; max-width: 510px; margin-top: 24px; }
 .hero-art { position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden; }
-.hero-art svg { position: absolute; top: 0; right: 0; width: auto; max-width: 100%; height: calc(100% - 100px); aspect-ratio: 1672 / 941; display: block; }
+.hero-art .amber-stage { position: absolute; top: 0; right: 0; width: auto; max-width: 100%; height: calc(100% - 100px); aspect-ratio: 1672 / 941; display: flex; align-items: center; justify-content: flex-end; }
+.amber-visual { position: relative; width: 100%; flex: 0 0 100%; aspect-ratio: 1672 / 941; overflow: hidden; mask-image: linear-gradient(90deg,transparent 0%,#000 5.5%,#000 96.5%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 3.5%,#000 88%,transparent 100%); mask-composite: intersect; }
+.amber-visual img, .amber-visual canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.amber-visual img { object-fit: fill; }
+#amber-liquid { opacity: 0; }
+#amber-liquid.ready { opacity: 1; }
 .hero-art::after { position: absolute; content: ""; inset: 0; background: linear-gradient(90deg, #200a06ae 0%, #200a0670 32%, #200a0600 63%), linear-gradient(0deg, #210900b0 0%, #21090026 12%, transparent 24%); }
 .hero .nav-grid { position: relative; z-index: 1; }
 .hero .nav-card { background: #29100680; backdrop-filter: blur(16px); }
@@ -125,7 +130,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   .hero h1 { font-size: clamp(35px, 9.7vw, 51px); }
   .hero-copy p { font-size: 17px; margin-top: 18px; }
   .hero-art { position: relative; inset: auto; z-index: 0; width: 132%; margin: -2px 0 12px -32%; aspect-ratio: 1672 / 941; }
-  .hero-art svg { position: static; width: 100%; max-width: none; height: 100%; }
+  .hero-art .amber-stage { position: static; width: 100%; max-width: none; height: 100%; }
   .hero-art::after { background: linear-gradient(0deg, #291006 0%, transparent 16%, transparent 85%, #291006 100%); }
   .nav-grid { grid-template-columns: 1fr; gap: 9px; }
   .nav-card { min-height: 0; gap: 7px; padding: 14px 17px; }
@@ -164,7 +169,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 }
 
 @media(prefers-reduced-motion: reduce) {
-  .fluid-motion { display: none; }
+  #amber-liquid, #amber-particles { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
 </style>
@@ -182,86 +187,13 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       <p>Три инструмента для привлечения новых клиентов и обработки заинтересованной аудитории.</p>
     </div>
       <div class="hero-art" aria-hidden="true">
-        <svg id="amber-scene" viewBox="0 0 1672 941" preserveAspectRatio="xMaxYMid meet" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <!-- Only existing pixels move. The softened inset mask protects the original glass rim and hole. -->
-            <filter id="soft-interior" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="13"/>
-            </filter>
-            <mask id="letter-fluid-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">
-              <path fill="white" fill-rule="evenodd" filter="url(#soft-interior)" d="M1337 268 C1280 226 1219 215 1157 215 C990 215 855 345 855 499 C855 651 981 769 1152 774 C1225 777 1296 753 1355 714 L1355 751 Q1358 772 1381 772 L1447 772 Q1468 770 1468 744 L1468 224 Q1467 209 1450 209 L1398 209 Q1372 209 1367 249 Z M1159 282 C1278 282 1373 377 1373 496 C1373 617 1279 712 1159 712 C1038 712 945 617 945 497 C945 377 1038 282 1159 282 Z"/>
-            </mask>
-            <filter id="viscous-flow" filterUnits="userSpaceOnUse" x="780" y="145" width="770" height="715" color-interpolation-filters="sRGB">
-              <feTurbulence type="fractalNoise" baseFrequency=".006 .008" numOctaves="2" seed="11" result="flow"/>
-              <feOffset in="flow" dx="0" dy="0" result="drifting-flow">
-                <animate attributeName="dx" values="0;44;15;-44;0" dur="28s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
-                <animate attributeName="dy" values="-30;0;45;0;-30" dur="28s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
-              </feOffset>
-              <feDisplacementMap in="SourceGraphic" in2="drifting-flow" scale="108" xChannelSelector="R" yChannelSelector="G"/>
-            </filter>
-            <linearGradient id="scene-edge-x">
-              <stop offset="0" stop-color="black"/><stop offset=".055" stop-color="white"/>
-              <stop offset=".965" stop-color="white"/><stop offset="1" stop-color="black"/>
-            </linearGradient>
-            <linearGradient id="scene-edge-y" x2="0" y2="1">
-              <stop offset="0" stop-color="black"/><stop offset=".035" stop-color="white"/>
-              <stop offset=".88" stop-color="white"/><stop offset="1" stop-color="black"/>
-            </linearGradient>
-            <mask id="scene-x"><rect width="1672" height="941" fill="url(#scene-edge-x)"/></mask>
-            <mask id="scene-y"><rect width="1672" height="941" fill="url(#scene-edge-y)"/></mask>
-            <clipPath id="sphere-cutout"><circle cx="1464" cy="106" r="56"/></clipPath>
-            <symbol id="amber-sphere" viewBox="1407 49 114 114">
-              <image href="assets/hero-amber.webp" width="1672" height="941" clip-path="url(#sphere-cutout)"/>
-            </symbol>
-          </defs>
-          <g mask="url(#scene-x)"><g mask="url(#scene-y)">
-          <image href="assets/hero-amber-4k.webp" width="1672" height="941" preserveAspectRatio="none"/>
-          <g class="fluid-motion" mask="url(#letter-fluid-mask)">
-            <image href="assets/hero-amber-4k.webp" width="1672" height="941" preserveAspectRatio="none" filter="url(#viscous-flow)"/>
-          </g>
-          <!-- The logo dot remains close to the stem and gently floats. -->
-          <g>
-            <use href="#amber-sphere" x="1370" y="45" width="114" height="114"/>
-            <animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="9s" repeatCount="indefinite"/>
-          </g>
-          <g opacity="0.8">
-            <use href="#amber-sphere" x="-36" y="-36" width="72" height="72"/>
-            <animateMotion dur="26s" begin="0s" repeatCount="indefinite" path="M280 142 C420 74 583 108 664 186 C746 264 476 322 343 277 C236 240 211 175 280 142 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.82">
-            <use href="#amber-sphere" x="-18" y="-18" width="36" height="36"/>
-            <animateMotion dur="31s" begin="-7s" repeatCount="indefinite" path="M95 333 C190 197 326 272 307 409 C288 546 126 653 76 535 C51 473 61 394 95 333 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.84">
-            <use href="#amber-sphere" x="-26" y="-26" width="52" height="52"/>
-            <animateMotion dur="35s" begin="-10s" repeatCount="indefinite" path="M493 759 C680 697 764 758 667 823 C570 888 357 891 320 825 C283 759 402 789 493 759 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.76">
-            <use href="#amber-sphere" x="-11" y="-11" width="22" height="22"/>
-            <animateMotion dur="27s" begin="-13s" repeatCount="indefinite" path="M699 154 C766 103 913 114 969 166 C1025 218 856 281 776 248 C696 215 668 177 699 154 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.84">
-            <use href="#amber-sphere" x="-16.5" y="-16.5" width="33" height="33"/>
-            <animateMotion dur="32s" begin="-9s" repeatCount="indefinite" path="M1574 278 C1621 408 1596 570 1547 568 C1499 566 1515 370 1540 302 C1555 262 1567 260 1574 278 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.75">
-            <use href="#amber-sphere" x="-13" y="-13" width="26" height="26"/>
-            <animateMotion dur="24s" begin="-4s" repeatCount="indefinite" path="M190 843 C268 748 420 790 439 844 C458 898 279 922 209 882 C182 867 181 854 190 843 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.82">
-            <use href="#amber-sphere" x="-21.5" y="-21.5" width="43" height="43"/>
-            <animateMotion dur="30s" begin="-12s" repeatCount="indefinite" path="M770 625 C702 561 639 466 661 420 C683 374 785 452 814 531 C843 610 817 669 770 625 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.75">
-            <use href="#amber-sphere" x="-9" y="-9" width="18" height="18"/>
-            <animateMotion dur="33s" begin="-16s" repeatCount="indefinite" path="M1127 71 C1214 28 1303 68 1280 120 C1257 172 1092 158 1087 106 C1084 85 1106 82 1127 71 Z" calcMode="paced"/>
-          </g>
-          <g opacity="0.83">
-            <use href="#amber-sphere" x="-32" y="-32" width="64" height="64"/>
-            <animateMotion dur="34s" begin="-6s" repeatCount="indefinite" path="M1599 763 C1492 854 1262 897 1185 849 C1108 801 1306 783 1439 738 C1572 693 1641 722 1599 763 Z" calcMode="paced"/>
-          </g>
-          </g></g>
-        </svg>
+        <div class="amber-stage" id="amber-scene">
+          <div class="amber-visual">
+            <img id="amber-source" src="assets/hero-amber-4k.webp" alt="" width="3840" height="2160" fetchpriority="high" decoding="async">
+            <canvas id="amber-liquid" aria-hidden="true"></canvas>
+            <canvas id="amber-particles" aria-hidden="true"></canvas>
+          </div>
+        </div>
       </div>
     </div>
     <nav class="nav-grid" aria-label="Направления услуг">
@@ -383,26 +315,250 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   </div>
 </footer>
 <script>
-  (() => {
-    const scene = document.getElementById('amber-scene');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let inView = true;
-    const synchronize = () => {
-      if (reduceMotion.matches || document.hidden || !inView) scene.pauseAnimations();
-      else scene.unpauseAnimations();
-    };
-    if (typeof scene.pauseAnimations === 'function') {
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(([entry]) => {
-          inView = entry.isIntersecting;
-          synchronize();
-        }, { threshold: 0.01 }).observe(scene);
-      }
-      reduceMotion.addEventListener('change', synchronize);
-      document.addEventListener('visibilitychange', synchronize);
-      synchronize();
+(() => {
+  'use strict';
+  const W = 1672, H = 941, TAU = Math.PI * 2;
+  const scene = document.getElementById('amber-scene');
+  const source = document.getElementById('amber-source');
+  const liquid = document.getElementById('amber-liquid');
+  const particles = document.getElementById('amber-particles');
+  const ctx = particles.getContext('2d', {alpha:true});
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!scene || !ctx) return;
+  let gl, program, timeLoc, impactLoc, running = false, visible = true, raf = 0, last = 0, time = 0;
+  let impact = [1170, 460, -100], incoming = 0;
+  const rand = (min,max) => min + Math.random() * (max-min);
+  const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+
+  // An image-space mask with a very smooth boundary, well inside the glass wall.
+  // The field displaces the original image by a weighted vector rather than
+  // superimposing another image. At the edge, displacement is exactly zero.
+  const mask = document.createElement('canvas');
+  mask.width = W; mask.height = H;
+  const m = mask.getContext('2d');
+  m.filter = 'blur(19px)';
+  m.fillStyle = 'white';
+  m.fill(new Path2D('M1338 258 C1280 222 1219 211 1157 211 C990 211 851 345 851 499 C851 654 980 773 1152 778 C1225 780 1296 756 1355 719 L1355 751 Q1358 776 1381 776 L1450 776 Q1474 774 1474 744 L1474 224 Q1473 205 1450 205 L1398 205 Q1372 205 1367 245 Z M1159 286 C1276 286 1369 378 1369 496 C1369 614 1277 709 1159 709 C1040 709 949 616 949 497 C949 378 1040 286 1159 286 Z'),'evenodd');
+
+  const vertex = `
+    attribute vec2 position;
+    varying vec2 uv;
+    void main() {
+      uv = vec2(position.x * .5 + .5, .5 - position.y * .5);
+      gl_Position = vec4(position,0.,1.);
+    }`;
+  const fragment = `
+    precision highp float;
+    varying vec2 uv;
+    uniform sampler2D original;
+    uniform sampler2D interior;
+    uniform float seconds;
+    uniform vec3 impact;
+    const vec2 size = vec2(1672.,941.);
+    vec2 swirl(vec2 p, vec2 c, float radius, float strength) {
+      vec2 d = p-c;
+      float d2 = dot(d,d)/(radius*radius);
+      return vec2(-d.y,d.x) * exp(-d2*1.45) * strength;
     }
-  })();
+    void main() {
+      vec2 p = uv * size;
+      float mask = texture2D(interior,uv).a;
+      if(mask < .003) { gl_FragColor = texture2D(original,uv); return; }
+      float t = seconds;
+      vec2 c = vec2(1159.,497.);
+      vec2 d = p-c;
+      float angle = atan(d.y,d.x);
+      float r = length(d);
+      // Broad travelling shear and circulation in the annulus. Two coherent
+      // streams move at different rates, folding the same gold texture.
+      float phase = .78*t;
+      float theta = .145*sin(2.4*angle - phase + r*.019)
+                    + .065*sin(4.*angle + phase*.64 - r*.012)
+                    + .040*sin(angle + phase*.36);
+      float st = sin(theta), ct = cos(theta);
+      vec2 tangential = vec2(ct*d.x-st*d.y,st*d.x+ct*d.y)-d;
+      vec2 radial = normalize(d+vec2(.01)) * (12.*sin(2.8*angle - phase*.85 + r*.014) + 7.*sin(5.*angle + phase*.54));
+      vec2 q = p;
+      vec2 vort = swirl(q,vec2(1040.+36.*sin(t*.38),280.+28.*cos(t*.44)),155.,.34*sin(t*.74+1.1));
+      vort += swirl(q,vec2(1000.+32.*cos(t*.43),663.+25.*sin(t*.46)),180.,.48*sin(t*.66-1.5));
+      vort += swirl(q,vec2(1315.+30.*sin(t*.39),720.+22.*cos(t*.36)),155.,.4*sin(t*.73+.3));
+      float stem = smoothstep(1300.,1406.,p.x);
+      vec2 vertical = vec2(14.*sin(p.y*.015-t*.78)+7.*sin(p.y*.033+t*.43),36.*sin(p.y*.010-t*.91)+14.*sin(p.y*.021+t*.5));
+      vec2 flow = mix(tangential+radial+vort, vertical+vort*.6, stem);
+      // A brief, local deformation after a bead touches the glass.
+      float age = max(0.,t-impact.z);
+      vec2 hit = p-impact.xy;
+      float dist = length(hit);
+      float wave = sin(dist*.045-age*5.) * exp(-dist*.009-age*1.4);
+      flow += normalize(hit+vec2(.01)) * 8. * wave;
+      // Edge protection: no duplicated highlights or hard seams. All samples
+      // come from the original 4K image through a continuous displacement.
+      float edge = smoothstep(.04,.97,mask);
+      vec2 delta = flow*edge;
+      float limiter = 51./max(51.,length(delta));
+      vec2 sampleUV = (p+delta*limiter)/size;
+      gl_FragColor = vec4(texture2D(original,sampleUV).rgb,1.);
+    }`;
+  function buildGL() {
+    try {
+      gl = liquid.getContext('webgl', {alpha:false,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
+      if (!gl) return false;
+      const shader = (type,code) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s,code); gl.compileShader(s);
+        if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      program = gl.createProgram();
+      gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));
+      gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(program,'position');
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      const tex = (unit,img,name) => {
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+        gl.uniform1i(gl.getUniformLocation(program,name),unit);
+      };
+      tex(0,source,'original'); tex(1,mask,'interior');
+      timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
+      return true;
+    } catch (err) {
+      console.warn('Amber render fallback:',err.message); gl = null; program = null; return false;
+    }
+  }
+
+  // Geometry used by the collision simulation. The letter remains stationary.
+  const ellipse = (x,y,cx,cy,rx,ry) => (Math.hypot((x-cx)/rx,(y-cy)/ry)-1)*Math.min(rx,ry);
+  const roundBox = (x,y,cx,cy,hx,hy,r) => {
+    const dx = Math.abs(x-cx)-hx+r, dy = Math.abs(y-cy)-hy+r;
+    return Math.hypot(Math.max(dx,0),Math.max(dy,0))+Math.min(Math.max(dx,dy),0)-r;
+  };
+  function letterDistance(x,y) {
+    const outer = Math.min(ellipse(x,y,1157,493,350,326),roundBox(x,y,1422,490,85,324,32));
+    return Math.max(outer,-ellipse(x,y,1165,495,169,173));
+  }
+  // Seven beads with individual weight, velocity and gently changing trajectories.
+  const beads = [
+    [440,142,29,53,18], [700,355,19,47,12], [1100,76,17,11,36],
+    [1560,322,24,-41,14], [1570,708,13,-40,-15], [655,765,25,47,-13],
+    [305,650,14,39,-24], [1215,874,20,8,-35]
+  ].map((b,i)=>({x:b[0],y:b[1],r:b[2],vx:b[3],vy:b[4],rotation:rand(0,TAU),spin:rand(-.22,.22),phase:rand(0,TAU),turn:rand(3,9),i}));
+  function collideLetter(b) {
+    const d = letterDistance(b.x,b.y);
+    if (d >= b.r) return;
+    const gx = letterDistance(b.x+1,b.y)-letterDistance(b.x-1,b.y);
+    const gy = letterDistance(b.x,b.y+1)-letterDistance(b.x,b.y-1);
+    const n = Math.hypot(gx,gy) || 1, nx=gx/n, ny=gy/n;
+    b.x += nx*(b.r-d+.6); b.y += ny*(b.r-d+.6);
+    const dot = b.vx*nx+b.vy*ny;
+    if (dot < 0) {
+      b.vx -= 1.92*dot*nx; b.vy -= 1.92*dot*ny;
+      b.spin = clamp(b.spin+dot*.008,-.65,.65);
+      impact = [b.x-nx*b.r,b.y-ny*b.r,time]; incoming++; scene.dataset.collisions=String(incoming);
+    }
+  }
+  function simulate(dt) {
+    for(const b of beads) {
+      b.turn -= dt;
+      if(b.turn<0) {
+        // Alternate wandering and a soft course toward the sculpture.
+        const toward = Math.random() < .72;
+        const a = toward ? Math.atan2(490-b.y,1150-b.x)+rand(-.5,.5) : rand(0,TAU);
+        const speed=rand(34,67);
+        b.vx=b.vx*.4+Math.cos(a)*speed*.6;
+        b.vy=b.vy*.4+Math.sin(a)*speed*.6;
+        b.turn=rand(4,10);
+      }
+      b.vx += Math.sin(time*.36+b.phase)*7*dt;
+      b.vy += Math.cos(time*.29+b.phase)*7*dt;
+      const speed=Math.hypot(b.vx,b.vy) || 1;
+      const wanted=clamp(speed,25,76);
+      b.vx*=wanted/speed; b.vy*=wanted/speed;
+      b.x+=b.vx*dt; b.y+=b.vy*dt; b.rotation+=b.spin*dt;
+      const x0=b.r+12,x1=W-b.r-12,y0=b.r+12,y1=H-b.r-16;
+      if(b.x<x0){b.x=x0;b.vx=Math.abs(b.vx);} if(b.x>x1){b.x=x1;b.vx=-Math.abs(b.vx);}
+      if(b.y<y0){b.y=y0;b.vy=Math.abs(b.vy);} if(b.y>y1){b.y=y1;b.vy=-Math.abs(b.vy);}
+      collideLetter(b);
+    }
+    for(let i=0;i<beads.length;i++) for(let j=i+1;j<beads.length;j++){
+      const a=beads[i],b=beads[j],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||.001;
+      const min=a.r+b.r;
+      if(len>=min)continue;
+      const nx=dx/len,ny=dy/len, overlap=min-len+.4;
+      const ia=1/(a.r*a.r),ib=1/(b.r*b.r), sum=ia+ib;
+      a.x-=nx*overlap*ia/sum;a.y-=ny*overlap*ia/sum;b.x+=nx*overlap*ib/sum;b.y+=ny*overlap*ib/sum;
+      const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+      if(rel<0){const impulse=-1.88*rel/sum;a.vx-=impulse*ia*nx;a.vy-=impulse*ia*ny;b.vx+=impulse*ib*nx;b.vy+=impulse*ib*ny;}
+      collideLetter(a);collideLetter(b);
+    }
+  }
+  function resize() {
+    const rect = liquid.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(devicePixelRatio || 1,2.5,3840/rect.width,2160/rect.height);
+    const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
+    if(liquid.width!==w||liquid.height!==h){liquid.width=w;liquid.height=h;}
+    if(particles.width!==w||particles.height!==h){particles.width=w;particles.height=h;}
+    if(gl&&program)gl.viewport(0,0,w,h);
+    ctx.setTransform(w/W,0,0,h/H,0,0);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  }
+  function drawParticles() {
+    ctx.clearRect(0,0,W,H);
+    const sx=source.naturalWidth/W,sy=source.naturalHeight/H;
+    for(const b of beads) {
+      ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rotation);
+      ctx.beginPath();ctx.arc(0,0,b.r,0,TAU);ctx.clip();
+      // Sample the photographic glass bead at native 4K, not a gradient or a flat icon.
+      ctx.drawImage(source,(1464-55)*sx,(106-55)*sy,110*sx,110*sy,-b.r,-b.r,b.r*2,b.r*2);
+      ctx.restore();
+    }
+  }
+  function tick(now) {
+    if (!running) return;
+    const dt = last ? Math.min((now-last)/1000,.05) : 0; last=now; time+=dt;
+    const steps=Math.max(1,Math.ceil(dt/.012)); for(let i=0;i<steps;i++)simulate(dt/steps);
+    if(gl&&program) {
+      gl.uniform1f(timeLoc,time); gl.uniform3f(impactLoc,impact[0],impact[1],impact[2]);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      liquid.classList.add('ready');
+    }
+    drawParticles();
+    raf=requestAnimationFrame(tick);
+  }
+  function sync() {
+    const should=visible&&!document.hidden&&!reduce.matches&&source.complete&&source.naturalWidth>0;
+    if(should&&!running){running=true;last=0;raf=requestAnimationFrame(tick);}
+    else if(!should&&running){running=false;cancelAnimationFrame(raf);last=0;}
+  }
+  function init() {
+    if(scene.dataset.initialized)return;
+    scene.dataset.initialized='true'; scene.dataset.collisions='0';
+    const ok=buildGL();
+    scene.dataset.renderer=ok?'webgl':'static-fallback';
+    resize();
+    new ResizeObserver(resize).observe(scene);
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{threshold:.01}).observe(scene);
+    document.addEventListener('visibilitychange',sync);
+    reduce.addEventListener('change',()=>{resize();sync();});
+    liquid.addEventListener('webglcontextlost',e=>{e.preventDefault();liquid.classList.remove('ready');gl=null;program=null;scene.dataset.renderer='static-fallback';});
+    liquid.addEventListener('webglcontextrestored',()=>{const ok=buildGL();scene.dataset.renderer=ok?'webgl':'static-fallback';resize();});
+    sync();
+  }
+  if(source.complete&&source.naturalWidth)init();else source.addEventListener('load',init,{once:true});
+})();
 </script>
 </body>
 </html>
