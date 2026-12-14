@@ -546,8 +546,8 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       let avgX=0,avgY=0,count=0;
       const l=L[i],r=R[i],u=U[i],d=D[i];if(l>=0){avgX+=vx[l];avgY+=vy[l];count++}if(r>=0){avgX+=vx[r];avgY+=vy[r];count++}if(u>=0){avgX+=vx[u];avgY+=vy[u];count++}if(d>=0){avgX+=vx[d];avgY+=vy[d];count++}
       const n=Math.max(1,count);
-      tx[i]=(vx[i]+(gx-vx[i])*.78*dt)*.94+.06*avgX/n;
-      ty[i]=(vy[i]+(gy-vy[i])*.78*dt)*.94+.06*avgY/n;
+      tx[i]=(vx[i]+(gx-vx[i])*.82*dt)*.92+.08*avgX/n;
+      ty[i]=(vy[i]+(gy-vy[i])*.82*dt)*.92+.08*avgY/n;
       if(impact[2]>lastFluidHit&&time-impact[2]<.18){
         const px=FX+(x+.5)/NX*FW,py=FY+(y+.5)/NY*FH,ix=px-impact[0],iy=py-impact[1],len=Math.hypot(ix,iy)||1,amp=1.9*Math.exp(-len/52);
         tx[i]+=ix/len*amp;ty[i]+=iy/len*amp;
@@ -585,7 +585,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       const u=(b.x-FX)*NX/FW-.5,v=(b.y-FY)*NY/FH-.5;
       if(b.age>0){
         b.x+=sample(vx,u,v,0)*FW/NX*dt;
-        b.y+=(sample(vy,u,v,0)*FH/NY-1.2-.36*b.r)*dt;
+        b.y+=(sample(vy,u,v,0)*FH/NY-.85-.28*b.r)*dt;
       }
       const k=j*4;
       airData[k]=b.x;airData[k+1]=b.y;airData[k+2]=b.r;
@@ -660,14 +660,14 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       float heat=.61*f.g+.39*f.b;
       float thickness=smoothstep(.35,.91,f.r)*f.a;
       float body=heat-.085*(thickness-.6);
-      vec3 resin=mix(vec3(79.,21.,1.),vec3(143.,45.,3.),smoothstep(.17,.48,body));
-      resin=mix(resin,vec3(217.,96.,9.),smoothstep(.43,.69,body));
-      resin=mix(resin,vec3(245.,154.,21.),smoothstep(.67,.89,body))/255.;
-      resin*=exp(-vec3(.09,.26,.45)*thickness);
-      vec3 normal=normalize(vec3(-4.2*slope,1.));
+      vec3 resin=mix(vec3(71.,18.,1.),vec3(149.,46.,3.),smoothstep(.17,.48,body));
+      resin=mix(resin,vec3(227.,100.,7.),smoothstep(.43,.69,body));
+      resin=mix(resin,vec3(249.,158.,18.),smoothstep(.67,.89,body))/255.;
+      resin*=exp(-vec3(.075,.31,.53)*thickness);
+      vec3 normal=normalize(vec3(-5.1*slope,1.));
       float key=max(0.,dot(normal,normalize(vec3(-.44,-.32,1.))));
       float bounce=max(0.,dot(normal,normalize(vec3(.32,.54,1.))));
-      float gleam=.57*pow(key,58.)+.36*pow(bounce,36.);
+      float gleam=.62*pow(key,63.)+.39*pow(bounce,41.);
       // Narrow transmitted highlights follow the advected pigment folds.
       float fold=(f.g-.52)*.63+(f.b-.5)*.37+.12*(f.r-.78);
       float silk=exp(-440.*fold*fold);
@@ -675,8 +675,12 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       float edge=level*54.;
       float lip=exp(-edge*edge);
       resin*=.92+.11*f.a-.29*exp(-1250.*(fold+.06)*(fold+.06));
-      resin+=vec3(1.,.53,.085)*(.24*silk+.38*line+.69*lip);
-      resin+=vec3(1.,.79,.44)*gleam;
+      resin+=vec3(1.,.53,.085)*(.21*silk+.41*line+.73*lip);
+      resin+=vec3(1.,.83,.52)*gleam;
+      // A slender neutral glint along curved surface ridges, like transparent resin.
+      float ridge=exp(-11000.*(fold-.038)*(fold-.038));
+      float crest=smoothstep(.12,.47,length(slope)*8.);
+      resin+=vec3(1.,.91,.76)*ridge*crest*.34;
       for(int j=0;j<6;j++){
         vec4 bubble=air[j];
         vec2 q=(p-bubble.xy)/max(1.,bubble.z);
@@ -689,7 +693,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         }
       }
       float reflection=smoothstep(.18,.72,dot(glass,vec3(.213,.715,.072)));
-      vec3 result=mix(glass,resin,cavity*wet*(.73+.24*f.a));
+      vec3 result=mix(glass,resin,cavity*wet*(.76+.23*f.a));
       result+=max(glass-vec3(.34,.22,.11),vec3(0.))*reflection*.38*wet*cavity;
       result=mix(result,max(result,glass),reflection);
       gl_FragColor=vec4(result,1.);
@@ -826,7 +830,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   function resize() {
     const rect = particles.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const dpr = Math.min(Math.max(devicePixelRatio || 1,1.35),2.5,3840/rect.width,2160/rect.height);
+    const dpr = Math.min(Math.max(devicePixelRatio || 1,1.5),2.5,3840/rect.width,2160/rect.height);
     const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
     if(liquid.width!==w||liquid.height!==h){liquid.width=w;liquid.height=h;}
     if(particles.width!==w||particles.height!==h){particles.width=w;particles.height=h;}
