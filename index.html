@@ -264,7 +264,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       <div class="hero-art" aria-hidden="true">
         <div class="amber-stage" id="amber-scene">
           <div class="amber-visual">
-            <img id="amber-source" src="assets/hero-fluid-4k.webp" alt="" width="3840" height="2160" fetchpriority="high" decoding="async">
+            <img id="amber-source" src="assets/hero-vase-4k.webp" alt="" width="3840" height="2160" fetchpriority="high" decoding="async">
             <canvas id="amber-liquid" aria-hidden="true"></canvas>
             <canvas id="amber-particles" aria-hidden="true"></canvas>
           </div>
@@ -441,18 +441,131 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   const rand = (min,max) => min + Math.random() * (max-min);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 
-  // The thin glass silhouette and its open central aperture are static.
-  // Smooth polar coordinates let the liquid texture circulate continuously
-  // without sampling the surrounding room or bending the outer silhouette.
+  // An independent viscous fluid simulation inside an empty glass vessel.
+  // No pixels of the glass photograph are displaced or animated.
   const mask = document.createElement('canvas');
-  mask.width = W; mask.height = H;
-  const m = mask.getContext('2d');
-  const center = [1159,494];
-  const outerPath = new Path2D('M1330 232 C1267 195 1212 170 1154 170 C969 170 806 315 806 494 C806 672 968 814 1152 814 C1226 814 1295 790 1330 757 L1330 772 Q1336 812 1382 812 L1462 812 Q1503 812 1503 773 L1503 212 Q1503 170 1464 170 L1382 170 Q1330 170 1329 224 Z');
-  const innerPath = new Path2D('M1158 319 C1254 319 1328 397 1328 494 C1328 590 1254 667 1158 667 C1063 667 989 589 989 494 C989 397 1063 319 1158 319 Z');
-  const interiorPath = new Path2D(outerPath); interiorPath.addPath(innerPath);
-  m.filter = 'blur(5px)'; m.fillStyle='white'; m.fill(interiorPath,'evenodd');
-  m.filter='none';
+  mask.width=W;mask.height=H;
+  const m=mask.getContext('2d');
+  const outerPath=new Path2D('M1326 248 C1265 208 1210 188 1154 188 C978 188 824 326 824 494 C824 658 977 794 1152 795 C1224 795 1297 768 1335 738 L1347 769 Q1353 794 1385 794 L1458 794 Q1484 794 1484 769 L1484 212 Q1484 187 1458 187 L1384 187 Q1349 187 1349 219 Z');
+  const innerPath=new Path2D('M1157 305 C1261 305 1341 390 1341 494 C1341 599 1261 681 1157 681 C1050 681 977 598 977 494 C977 390 1050 305 1157 305 Z');
+  const interiorPath=new Path2D(outerPath);interiorPath.addPath(innerPath);
+  m.filter='blur(5px)';m.fillStyle='white';m.fill(interiorPath,'evenodd');m.filter='none';
+  // Small simulation grid, separate from the high-resolution optical renderer.
+  // Pressure projection, semi-Lagrangian advection, wall no-penetration,
+  // diffusion and buoyancy produce coherent material motion.
+  const FX=800,FY=165,FW=710,FH=650,NX=128,NY=116,N=NX*NY;
+  const live=new Uint8Array(N),active=[],dist=new Float32Array(N),xx=new Float32Array(N),yy=new Float32Array(N);
+  const L=new Int32Array(N),R=new Int32Array(N),U=new Int32Array(N),D=new Int32Array(N);
+  const make=()=>new Float32Array(N);
+  let vx=make(),vy=make(),tx=make(),ty=make(),pressure=make(),pressureNext=make(),div=make();
+  let density=make(),heat=make(),pigment=make(),scratch=make(),correct=make();
+  const texels=new Uint8Array(N*4);
+  const saturate=v=>Math.max(0,Math.min(1,v));
+  let initialMass=0,fluidClock=0,fluidAccumulator=0,fluidTexture=null,lastFluidHit=-100;
+  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){
+    const i=y*NX+x, px=FX+(x+.5)/NX*FW,py=FY+(y+.5)/NY*FH;
+    xx[i]=x;yy[i]=y;
+    if(m.isPointInPath(interiorPath,px,py,'evenodd')){
+      live[i]=1;active.push(i);dist[i]=999;
+      const angle=Math.atan2(py-494,px-1158),rad=Math.hypot(px-1158,py-494);
+      // A connected resin body and irregular air headspace at the top.
+      const pocket=Math.exp(-((px-1140)**2/19000+(py-235)**2/4200));
+      const pocket2=Math.exp(-((px-1410)**2/4400+(py-245)**2/9200));
+      density[i]=saturate(.84+.10*Math.sin(angle*2.5+rad*.023)-.79*pocket-.55*pocket2);
+      heat[i]=saturate(.49+.28*Math.sin(angle*2+rad*.029)+.17*Math.cos(px*.016-py*.022));
+      pigment[i]=saturate(.53+.32*Math.sin(angle*3-rad*.017)+.08*Math.cos(px*.035+py*.021));
+      vx[i]=-(y-NY*.5)*.105;vy[i]=(x-NX*.5)*.105;
+      initialMass+=density[i];
+    }
+  }
+  initialMass/=active.length;
+  for(const i of active){const x=xx[i],y=yy[i];L[i]=x>0&&live[i-1]?i-1:-1;R[i]=x<NX-1&&live[i+1]?i+1:-1;U[i]=y>0&&live[i-NX]?i-NX:-1;D[i]=y<NY-1&&live[i+NX]?i+NX:-1;}
+  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const i=y*NX+x;if(!live[i])continue;if(x)dist[i]=Math.min(dist[i],dist[i-1]+1);if(y)dist[i]=Math.min(dist[i],dist[i-NX]+1);if(x&&y)dist[i]=Math.min(dist[i],dist[i-NX-1]+1.414);if(y&&x<NX-1)dist[i]=Math.min(dist[i],dist[i-NX+1]+1.414);}
+  for(let y=NY-1;y>=0;y--)for(let x=NX-1;x>=0;x--){const i=y*NX+x;if(!live[i])continue;if(x<NX-1)dist[i]=Math.min(dist[i],dist[i+1]+1);if(y<NY-1)dist[i]=Math.min(dist[i],dist[i+NX]+1);if(x<NX-1&&y<NY-1)dist[i]=Math.min(dist[i],dist[i+NX+1]+1.414);if(x&&y<NY-1)dist[i]=Math.min(dist[i],dist[i+NX-1]+1.414);}
+  function sample(a,x,y,fallback){
+    x=Math.max(0,Math.min(NX-1.001,x));y=Math.max(0,Math.min(NY-1.001,y));
+    const ix=x|0,iy=y|0,fx=x-ix,fy=y-iy,i=iy*NX+ix,j=i+NX;
+    const a0=(1-fx)*(1-fy)*live[i],a1=fx*(1-fy)*live[i+1],a2=(1-fx)*fy*live[j],a3=fx*fy*live[j+1],sum=a0+a1+a2+a3;
+    return sum>.0001?(a[i]*a0+a[i+1]*a1+a[j]*a2+a[j+1]*a3)/sum:fallback;
+  }
+  function project(){
+    for(const i of active){
+      const l=L[i],r=R[i],u=U[i],d=D[i];
+      if((l<0&&vx[i]<0)||(r<0&&vx[i]>0))vx[i]=0;
+      if((u<0&&vy[i]<0)||(d<0&&vy[i]>0))vy[i]=0;
+      div[i]=.5*((r<0?0:vx[r])-(l<0?0:vx[l])+(d<0?0:vy[d])-(u<0?0:vy[u]));
+      pressure[i]=0;
+    }
+    for(let k=0;k<16;k++){
+      for(const i of active){
+        const l=L[i],r=R[i],u=U[i],d=D[i];let sum=0,count=0;
+        if(l>=0){sum+=pressure[l];count++}if(r>=0){sum+=pressure[r];count++}if(u>=0){sum+=pressure[u];count++}if(d>=0){sum+=pressure[d];count++}
+        pressureNext[i]=(sum-div[i])/Math.max(1,count);
+      }
+      [pressure,pressureNext]=[pressureNext,pressure];
+    }
+    for(const i of active){
+      const p=pressure[i];vx[i]-=.5*((R[i]<0?p:pressure[R[i]])-(L[i]<0?p:pressure[L[i]]));vy[i]-=.5*((D[i]<0?p:pressure[D[i]])-(U[i]<0?p:pressure[U[i]]));
+      if((L[i]<0&&vx[i]<0)||(R[i]<0&&vx[i]>0))vx[i]=0;if((U[i]<0&&vy[i]<0)||(D[i]<0&&vy[i]>0))vy[i]=0;
+    }
+  }
+  function advectDye(field,dt){
+    for(const i of active)scratch[i]=sample(field,xx[i]-vx[i]*dt,yy[i]-vy[i]*dt,field[i]);
+    // Backward-error correction maintains smooth, coherent resin boundaries
+    // instead of allowing the fluid to blur into a uniform color.
+    for(const i of active){
+      const rev=sample(scratch,xx[i]+vx[i]*dt,yy[i]+vy[i]*dt,scratch[i]);
+      const val=scratch[i]+.55*(field[i]-rev);
+      let lo=field[i],hi=field[i],l=L[i],r=R[i],u=U[i],d=D[i];
+      if(l>=0){lo=Math.min(lo,field[l]);hi=Math.max(hi,field[l]);}if(r>=0){lo=Math.min(lo,field[r]);hi=Math.max(hi,field[r]);}
+      if(u>=0){lo=Math.min(lo,field[u]);hi=Math.max(hi,field[u]);}if(d>=0){lo=Math.min(lo,field[d]);hi=Math.max(hi,field[d]);}
+      correct[i]=Math.max(lo,Math.min(hi,val));
+    }
+    for(const i of active)field[i]=correct[i];
+  }
+  function fluidStep(dt){
+    fluidClock+=dt;const t=fluidClock;
+    for(const i of active){
+      const x=xx[i],y=yy[i],dx=x-NX*.5,dy=y-NY*.505;
+      const a=Math.atan2(dy,dx),rad=Math.hypot(dx,dy);
+      let gx=-dy*.12+3.2*Math.sin(y*.095-t*.34)+1.9*Math.cos(x*.12+t*.31);
+      let gy=dx*.12+2.7*Math.cos(x*.105-t*.38)+2.0*Math.sin(y*.11+t*.23)-(heat[i]-.5)*3.5;
+      // Viscosity and no-slip at the cavity wall.
+      const damp=Math.min(1,dist[i]*.62);
+      gx*=damp;gy*=damp;
+      let avgX=0,avgY=0,count=0;
+      const l=L[i],r=R[i],u=U[i],d=D[i];if(l>=0){avgX+=vx[l];avgY+=vy[l];count++}if(r>=0){avgX+=vx[r];avgY+=vy[r];count++}if(u>=0){avgX+=vx[u];avgY+=vy[u];count++}if(d>=0){avgX+=vx[d];avgY+=vy[d];count++}
+      const n=Math.max(1,count);
+      tx[i]=(vx[i]+(gx-vx[i])*.78*dt)*.94+.06*avgX/n;
+      ty[i]=(vy[i]+(gy-vy[i])*.78*dt)*.94+.06*avgY/n;
+      if(impact[2]>lastFluidHit&&time-impact[2]<.18){
+        const px=FX+(x+.5)/NX*FW,py=FY+(y+.5)/NY*FH,ix=px-impact[0],iy=py-impact[1],len=Math.hypot(ix,iy)||1,amp=1.9*Math.exp(-len/52);
+        tx[i]+=ix/len*amp;ty[i]+=iy/len*amp;
+      }
+    }
+    if(impact[2]>lastFluidHit)lastFluidHit=impact[2];
+    [vx,tx]=[tx,vx];[vy,ty]=[ty,vy];project();
+    for(const i of active){
+      const x=xx[i]-vx[i]*dt,y=yy[i]-vy[i]*dt;
+      tx[i]=sample(vx,x,y,vx[i]);ty[i]=sample(vy,x,y,vy[i]);
+    }
+    [vx,tx]=[tx,vx];[vy,ty]=[ty,vy];project();
+    advectDye(density,dt);advectDye(heat,dt);advectDye(pigment,dt);
+    let mass=0;
+    for(const i of active){
+      mass+=density[i];
+      const x=xx[i],y=yy[i];
+      const hot=.46+.32*Math.sin(x*.063-y*.075-t*.26)+.18*Math.cos(y*.13+x*.035+t*.2);
+      heat[i]=saturate(heat[i]+(hot-heat[i])*.055*dt);
+      pigment[i]=saturate(pigment[i]+(heat[i]-pigment[i])*.018*dt);
+    }
+    const correction=(initialMass-mass/active.length)*.12;
+    for(const i of active)density[i]=saturate(density[i]+correction);
+  }
+  function encodeFluid(){
+    for(const i of active){const k=i*4;texels[k]=Math.round(density[i]*255);texels[k+1]=Math.round(heat[i]*255);texels[k+2]=Math.round(pigment[i]*255);texels[k+3]=Math.round(Math.min(1,dist[i]/15)*255);}
+  }
+  encodeFluid();
   const vertex = `
     attribute vec2 position;
     varying vec2 uv;
@@ -465,53 +578,80 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     varying vec2 uv;
     uniform sampler2D original;
     uniform sampler2D interior;
+    uniform sampler2D fluid;
     uniform float seconds;
     uniform vec3 impact;
-    const vec2 size = vec2(1672.,941.);
-    const vec2 c = vec2(1159.,494.);
-    const float PI = 3.14159265359;
-    const float TAU = 6.28318530718;
-    vec2 bounds(float a) {
-      vec2 d=vec2(cos(a),sin(a));
-      // Smooth elliptical coordinates follow the circular body, with no
-      // angular discontinuity where its right side joins the straight stem.
-      float ri=inversesqrt(dot(d/vec2(170.,174.),d/vec2(170.,174.)));
-      float ro=inversesqrt(dot(d/vec2(350.,323.),d/vec2(350.,323.)));
-      return vec2(ri,ro);
+    const vec2 size=vec2(1672.,941.);
+    const vec2 origin=vec2(800.,165.);
+    const vec2 domain=vec2(710.,650.);
+    const vec2 grid=vec2(128.,116.);
+    vec4 cubic(float x){
+      float x2=x*x,x3=x2*x;
+      return vec4((1.-3.*x+3.*x2-x3)/6.,(4.-6.*x2+3.*x3)/6.,(1.+3.*x+3.*x2-3.*x3)/6.,x3/6.);
     }
-    void main() {
+    // Bicubic reconstruction produces a continuous surface even on Retina/4K
+    // displays. The simulation cells are never directly displayed.
+    vec4 field(vec2 p){
+      vec2 g=(p-origin)/domain*grid-.5,ip=floor(g),f=fract(g);
+      vec4 a=cubic(f.x),b=cubic(f.y);
+      vec2 wx=vec2(a.x+a.y,a.z+a.w),wy=vec2(b.x+b.y,b.z+b.w);
+      vec2 hx=(ip.x+vec2(-1.+a.y/wx.x,1.+a.w/wx.y)+.5)/grid.x;
+      vec2 hy=(ip.y+vec2(-1.+b.y/wy.x,1.+b.w/wy.y)+.5)/grid.y;
+      return texture2D(fluid,vec2(hx.x,hy.x))*wx.x*wy.x+texture2D(fluid,vec2(hx.y,hy.x))*wx.y*wy.x+
+             texture2D(fluid,vec2(hx.x,hy.y))*wx.x*wy.y+texture2D(fluid,vec2(hx.y,hy.y))*wx.y*wy.y;
+    }
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+    }
+    float fbm(vec2 p){return .55*noise(p)+.28*noise(p*2.05+vec2(17.2,8.1))+.12*noise(p*4.12)+.05*noise(p*8.2);}
+    float height(vec4 f){return f.r*.7+f.g*.27+f.b*.14;}
+    void main(){
       vec2 p=uv*size;
-      float mask=texture2D(interior,uv).a;
-      vec3 base=texture2D(original,uv).rgb;
-      if(mask<.025){gl_FragColor=vec4(base,1.);return;}
-      vec2 d=p-c;
-      float a=atan(d.y,d.x),r=length(d);
-      vec2 range=bounds(a);
-      float span=max(20.,range.y-range.x);
-      float rho=clamp((r-range.x)/span,0.,1.);
+      vec3 glass=texture2D(original,uv).rgb;
+      float cavity=texture2D(interior,uv).a;
+      if(cavity<.01){gl_FragColor=vec4(glass,1.);return;}
+      vec4 f=field(p);
       float t=seconds;
-      // A unidirectional turn and slower travelling shear. This continuously
-      // transports the original amber bands around the ring, rather than wobbling.
-      float turn=a-.26*t;
-      turn+=.055*sin(3.*a-t*.65+rho*4.)+.035*sin(5.*a+t*.43);
-      float shear=.065*sin(2.*a-t*.84+rho*5.)*sin(PI*rho);
-      float rr=clamp(rho+shear,.025,.975);
-      vec2 newRange=bounds(turn);
-      float newR=mix(newRange.x+8.,newRange.y-20.,rr);
-      vec2 newP=c+vec2(cos(turn),sin(turn))*newR;
-      // The right-hand stem is connected to the ring; its far side gets
-      // a gently circulating vertical flow instead of stretching the polar map.
-      vec2 stemDelta=vec2(11.*sin(p.y*.013-t*.74),21.*sin(p.y*.010-t*.9)+8.*sin(p.y*.023-t*.55));
-      float farStem=max(smoothstep(1285.,1405.,p.x),smoothstep(range.y-6.,range.y+25.,r)*smoothstep(1295.,1355.,p.x));
-      float fixedWall=smoothstep(.42,.98,mask);
-      float edge=smoothstep(1.,11.,r-range.x)*smoothstep(0.,13.,range.y-r);
-      float energy=exp(-max(0.,t-impact.z)*1.5)*exp(-length(p-impact.xy)*.012);
-      vec2 ripple=normalize(p-impact.xy+vec2(.001))*sin(length(p-impact.xy)*.06-(t-impact.z)*4.)*4.*energy;
-      vec3 flow=texture2D(original,(newP+ripple*edge)/size).rgb;
-      vec3 stem=texture2D(original,(p+stemDelta*fixedWall+ripple*fixedWall)/size).rgb;
-      vec3 moving=mix(flow,stem,farStem);
-      float blend=fixedWall*max(edge,farStem*smoothstep(1.,12.,r-range.x));
-      gl_FragColor=vec4(mix(base,moving,blend*.96),1.);
+      // An optically thick, translucent material. Its density and pigments
+      // come entirely from the fluid state, not from the background image.
+      float d=f.r,temperature=f.g,pigment=f.b;
+      float liquidMask=smoothstep(.27,.59,d);
+      vec2 st=p*.019+vec2(2.7*temperature,3.2*pigment);
+      float n=fbm(st+vec2(t*.024,-t*.018));
+      float fine=fbm(p*.082+vec2(temperature*6.,pigment*4.));
+      float hot=clamp(.54*temperature+.44*pigment+.28*(n-.5),0.,1.);
+      float depth=smoothstep(.02,.75,f.a);
+      float body=clamp(.32+.64*depth+.16*d,0.,1.);
+      vec3 dark=vec3(.195,.022,.002);
+      vec3 amber=vec3(.92,.285,.012);
+      vec3 honey=vec3(1.,.67,.15);
+      vec3 col=mix(dark,amber,smoothstep(.10,.67,hot));
+      col=mix(col,honey,smoothstep(.58,.92,hot)*.84);
+      // Beer-Lambert-style deep warm absorption and illumination inside the resin.
+      col*=.63+.43*body;
+      float vein=exp(-pow((hot+.12*(fine-.5)-.55)*9.,2.));
+      col+=vec3(.52,.23,.015)*vein*(.24+.76*n);
+      float gx=height(field(p+vec2(5.,0.)))-height(field(p-vec2(5.,0.)));
+      float gy=height(field(p+vec2(0.,5.)))-height(field(p-vec2(0.,5.)));
+      float rough=(fine-.5)*.11;
+      vec3 normal=normalize(vec3(-gx*8.+rough,-gy*8.-rough,1.));
+      vec3 light=normalize(vec3(-.52,-.65,1.));
+      float spec=pow(max(0.,dot(normal,light)),26.);
+      float broad=pow(max(0.,dot(normal,light)),5.);
+      col+=vec3(1.,.68,.23)*(.23*broad+.7*spec);
+      float meniscus=exp(-pow((d-.46)*13.,2.));
+      col+=vec3(1.,.53,.075)*meniscus*(.30+.55*broad);
+      float caustic=pow(max(0.,sin((pigment*.93+temperature*.51+n*.16)*17.)),10.);
+      col+=vec3(.28,.13,.015)*caustic*depth;
+      float luminance=dot(glass,vec3(.2126,.7152,.0722));
+      float glaze=smoothstep(.31,.85,luminance);
+      vec3 resin=clamp(col+glass*vec3(.14,.07,.015),0.,1.);
+      vec3 result=mix(glass,resin,liquidMask*cavity*.96);
+      // The photographic crystal highlights are stationary and remain on top.
+      result=mix(result,max(result,glass),glaze*.88);
+      gl_FragColor=vec4(result,1.);
     }`;
   function buildGL() {
     try {
@@ -546,6 +686,10 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         gl.uniform1i(gl.getUniformLocation(program,name),unit);
       };
       tex(0,source,'original'); tex(1,mask,'interior');
+      gl.activeTexture(gl.TEXTURE2);fluidTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fluidTexture);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NX,NY,0,gl.RGBA,gl.UNSIGNED_BYTE,texels);gl.uniform1i(gl.getUniformLocation(program,'fluid'),2);
       timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
       return true;
     } catch (err) {
@@ -662,6 +806,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     const dt = last ? Math.min((now-last)/1000,.05) : 0; last=now; time+=dt;
     const steps=Math.max(1,Math.ceil(dt/.012)); for(let i=0;i<steps;i++)simulate(dt/steps);
     if(gl&&program) {
+      fluidAccumulator+=dt;let changed=false;let ticks=0;
+      while(fluidAccumulator>=1/30&&ticks<2){fluidStep(1/30);fluidAccumulator-=1/30;ticks++;changed=true;}
+      if(changed){encodeFluid();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fluidTexture);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NY,gl.RGBA,gl.UNSIGNED_BYTE,texels);scene.dataset.fluidSteps=String(Math.round(fluidClock*30));}
       gl.uniform1f(timeLoc,time); gl.uniform3f(impactLoc,impact[0],impact[1],impact[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       liquid.classList.add('ready');
@@ -676,7 +823,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   }
   function init() {
     if(scene.dataset.initialized)return;
-    scene.dataset.initialized='true'; scene.dataset.collisions='0'; scene.dataset.dotCollisions='0';
+    scene.dataset.initialized='true'; scene.dataset.collisions='0'; scene.dataset.dotCollisions='0'; scene.dataset.fluidSteps='0';
     const ok=buildGL();
     scene.dataset.renderer=ok?'webgl':'static-fallback';
     resize();
