@@ -174,6 +174,22 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   #amber-liquid { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+/* Two pages of the contact price list. */
+.price-page[hidden] { display: none !important; }
+.price-page-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.price-page-heading h3 { min-width:0; }
+.price-page-number { flex-shrink:0; color:#8b6939; font-size:12px; font-weight:650; letter-spacing:.06em; padding-top:4px; font-variant-numeric:tabular-nums; }
+.price-more { margin-top:20px; padding:16px; border-radius:15px; background:#f9efdc; border:1px solid #ecd5ac; }
+.price-more p { color:#6b512b; font-size:14px; line-height:1.5; margin:0 0 12px; }
+.price-more p strong { color:#39280f; display:block; font-size:15px; }
+.price-action { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px; padding:11px 14px; border-radius:11px; font:inherit; font-size:14px; font-weight:750; text-align:center; cursor:pointer; transition:background .2s,transform .2s; }
+.price-action-primary { color:#33200a; background:#f5c665; border:1px solid #e5ad40; }
+.price-action-primary:hover { background:#ffda88; transform:translateY(-1px); }
+.price-action-back { color:#704a13; background:#fff9ed; border:1px solid #dab779; }
+.price-action-back:hover { background:#fff0ce; }
+.price-action:focus-visible { outline:3px solid #9a6515; outline-offset:3px; }
+#volume-price-title:focus { outline:none; }
+@media(max-width:480px){.price-more{padding:13px}.price-page-heading h3{font-size:21px}.price-page-number{font-size:11px}.price-action{font-size:13px;padding:10px}}
 </style>
 </head>
 <body>
@@ -230,13 +246,31 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
             <li>Передаём контакты вашему отделу продаж для дальнейшей обработки.</li>
           </ul>
         </div>
-        <div class="price-box">
-          <h3>Стоимость контактов</h3>
-          <table class="price-table">
-            <thead><tr><th scope="col">Количество контактов</th><th scope="col">Цена за контакт</th></tr></thead>
-            <tbody><tr><td>От 1 000</td><td>34 ₽</td></tr><tr><td>От 2 000</td><td>30 ₽</td></tr><tr><td>От 3 000</td><td>27 ₽</td></tr><tr><td>От 5 000</td><td>23 ₽</td></tr><tr><td>От 10 000</td><td>19 ₽</td></tr></tbody>
-          </table>
-          <p class="price-note">С увеличением объёма снижается стоимость одного контакта.</p>
+        <div class="price-box price-pager" id="contacts-price">
+          <div class="price-page" id="price-standard">
+            <div class="price-page-heading"><h3>Стоимость контактов</h3><span class="price-page-number" aria-label="Страница 1 из 2">01 / 02</span></div>
+            <table class="price-table">
+              <thead><tr><th scope="col">Количество контактов</th><th scope="col">Цена за контакт</th></tr></thead>
+              <tbody><tr><td>От 1 000</td><td>34 ₽</td></tr><tr><td>От 2 000</td><td>30 ₽</td></tr><tr><td>От 3 000</td><td>27 ₽</td></tr><tr><td>От 5 000</td><td>23 ₽</td></tr><tr><td>От 10 000</td><td>19 ₽</td></tr></tbody>
+            </table>
+            <p class="price-note">С увеличением объёма снижается стоимость одного контакта.</p>
+            <div class="price-more">
+              <p><strong>Нужны большие объёмы?</strong> Посмотрите специальные тарифы от 20 000 контактов.</p>
+              <button type="button" class="price-action price-action-primary" id="show-volume-price" aria-controls="price-volume">Тарифы на большие объёмы <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div class="price-page" id="price-volume" hidden>
+            <div class="price-page-heading"><h3 tabindex="-1" id="volume-price-title">Тарифы на большие объёмы</h3><span class="price-page-number" aria-label="Страница 2 из 2">02 / 02</span></div>
+            <table class="price-table">
+              <thead><tr><th scope="col">Количество контактов</th><th scope="col">Цена за контакт</th></tr></thead>
+              <tbody><tr><td>От 20 000</td><td>18 ₽</td></tr><tr><td>От 30 000</td><td>17 ₽</td></tr><tr><td>От 40 000</td><td>16 ₽</td></tr><tr><td>От 50 000</td><td>15 ₽</td></tr><tr><td>От 100 000</td><td>14 ₽</td></tr></tbody>
+            </table>
+            <p class="price-note">Специальные тарифы для крупных проектов.</p>
+            <div class="price-more">
+              <p><strong>Нужен меньший объём?</strong> Вернитесь к основным тарифам.</p>
+              <button type="button" class="price-action price-action-back" id="show-standard-price" aria-controls="price-standard"><span aria-hidden="true">←</span> К основным тарифам</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -270,7 +304,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
           <h3>Стоимость контактов с обработкой</h3>
           <table class="price-table">
             <thead><tr><th scope="col">Количество контактов</th><th scope="col">Цена за контакт</th></tr></thead>
-            <tbody><tr><td>От 1 000</td><td>74 ₽</td></tr><tr><td>От 2 000</td><td>70 ₽</td></tr><tr><td>От 3 000</td><td>65 ₽</td></tr><tr><td>От 5 000</td><td>59 ₽</td></tr></tbody>
+            <tbody><tr><td>От 1 000</td><td>74 ₽</td></tr><tr><td>От 2 000</td><td>68 ₽</td></tr><tr><td>От 3 000</td><td>62 ₽</td></tr><tr><td>От 5 000</td><td>55 ₽</td></tr><tr><td>От 10 000</td><td>49 ₽</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -566,6 +600,24 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     sync();
   }
   if(source.complete&&source.naturalWidth)init();else source.addEventListener('load',init,{once:true});
+})();
+</script>
+<script>
+(() => {
+  const standard = document.getElementById('price-standard');
+  const volume = document.getElementById('price-volume');
+  const next = document.getElementById('show-volume-price');
+  const back = document.getElementById('show-standard-price');
+  next.addEventListener('click', () => {
+    standard.hidden = true;
+    volume.hidden = false;
+    document.getElementById('volume-price-title').focus({preventScroll:true});
+  });
+  back.addEventListener('click', () => {
+    volume.hidden = true;
+    standard.hidden = false;
+    next.focus({preventScroll:true});
+  });
 })();
 </script>
 </body>
