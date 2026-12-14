@@ -442,7 +442,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 
   // The thin glass silhouette and its open central aperture are static.
-  // The two radial boundaries let the liquid texture circulate continuously
+  // Smooth polar coordinates let the liquid texture circulate continuously
   // without sampling the surrounding room or bending the outer silhouette.
   const mask = document.createElement('canvas');
   mask.width = W; mask.height = H;
@@ -453,22 +453,6 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   const interiorPath = new Path2D(outerPath); interiorPath.addPath(innerPath);
   m.filter = 'blur(5px)'; m.fillStyle='white'; m.fill(interiorPath,'evenodd');
   m.filter='none';
-  const LUT_N=1024, RAD_MAX=600;
-  const radii=new Uint8Array(LUT_N*4);
-  // Ray cast through the first connected liquid interval, so every source sample is inside the glass.
-  for(let i=0;i<LUT_N;i++){
-    const a=i/LUT_N*TAU-Math.PI, dx=Math.cos(a),dy=Math.sin(a);
-    let ri=0,ro=0; 
-    for(let r=0;r<=RAD_MAX;r+=4){
-      const x=center[0]+dx*r,y=center[1]+dy*r;
-      const inside=m.isPointInPath(outerPath,x,y)&&!m.isPointInPath(innerPath,x,y);
-      if(inside&&ri===0){ri=r;for(let k=r-3;k<r;k++)if(m.isPointInPath(outerPath,center[0]+dx*k,center[1]+dy*k)&&!m.isPointInPath(innerPath,center[0]+dx*k,center[1]+dy*k)){ri=k;break;}}
-      if(ri>0&&!inside){ro=r-4;for(let k=r-3;k<r;k++){if(m.isPointInPath(outerPath,center[0]+dx*k,center[1]+dy*k)&&!m.isPointInPath(innerPath,center[0]+dx*k,center[1]+dy*k))ro=k;else break;}break;}
-    }
-    if(!ro)ro=ri+100;
-    const a16=Math.round(ri/RAD_MAX*65535),b16=Math.round(ro/RAD_MAX*65535);
-    radii[i*4]=a16>>8;radii[i*4+1]=a16&255;radii[i*4+2]=b16>>8;radii[i*4+3]=b16&255;
-  }
   const vertex = `
     attribute vec2 position;
     varying vec2 uv;
@@ -481,7 +465,6 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     varying vec2 uv;
     uniform sampler2D original;
     uniform sampler2D interior;
-    uniform sampler2D radialBounds;
     uniform float seconds;
     uniform vec3 impact;
     const vec2 size = vec2(1672.,941.);
@@ -489,9 +472,12 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     const float PI = 3.14159265359;
     const float TAU = 6.28318530718;
     vec2 bounds(float a) {
-      float u=fract((a+PI)/TAU);
-      vec4 v=texture2D(radialBounds,vec2(u+.5/1024.,.5));
-      return vec2(dot(v.rg,vec2(65280.,255.)),dot(v.ba,vec2(65280.,255.)))*600./65535.;
+      vec2 d=vec2(cos(a),sin(a));
+      // Smooth elliptical coordinates follow the circular body, with no
+      // angular discontinuity where its right side joins the straight stem.
+      float ri=inversesqrt(dot(d/vec2(170.,174.),d/vec2(170.,174.)));
+      float ro=inversesqrt(dot(d/vec2(350.,323.),d/vec2(350.,323.)));
+      return vec2(ri,ro);
     }
     void main() {
       vec2 p=uv*size;
@@ -511,20 +497,20 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       float shear=.065*sin(2.*a-t*.84+rho*5.)*sin(PI*rho);
       float rr=clamp(rho+shear,.025,.975);
       vec2 newRange=bounds(turn);
-      float newR=mix(newRange.x+6.,newRange.y-6.,rr);
+      float newR=mix(newRange.x+8.,newRange.y-20.,rr);
       vec2 newP=c+vec2(cos(turn),sin(turn))*newR;
       // The right-hand stem is connected to the ring; its far side gets
       // a gently circulating vertical flow instead of stretching the polar map.
       vec2 stemDelta=vec2(11.*sin(p.y*.013-t*.74),21.*sin(p.y*.010-t*.9)+8.*sin(p.y*.023-t*.55));
-      float farStem=smoothstep(range.y-8.,range.y+35.,r)*smoothstep(1320.,1370.,p.x);
+      float farStem=max(smoothstep(1285.,1405.,p.x),smoothstep(range.y-6.,range.y+25.,r)*smoothstep(1295.,1355.,p.x));
       float fixedWall=smoothstep(.42,.98,mask);
-      float edge=smoothstep(1.,10.,r-range.x)*smoothstep(1.,10.,range.y-r);
+      float edge=smoothstep(1.,11.,r-range.x)*smoothstep(0.,13.,range.y-r);
       float energy=exp(-max(0.,t-impact.z)*1.5)*exp(-length(p-impact.xy)*.012);
       vec2 ripple=normalize(p-impact.xy+vec2(.001))*sin(length(p-impact.xy)*.06-(t-impact.z)*4.)*4.*energy;
       vec3 flow=texture2D(original,(newP+ripple*edge)/size).rgb;
       vec3 stem=texture2D(original,(p+stemDelta*fixedWall+ripple*fixedWall)/size).rgb;
       vec3 moving=mix(flow,stem,farStem);
-      float blend=fixedWall*max(edge,farStem*.95);
+      float blend=fixedWall*max(edge,farStem*smoothstep(1.,12.,r-range.x));
       gl_FragColor=vec4(mix(base,moving,blend*.96),1.);
     }`;
   function buildGL() {
@@ -560,11 +546,6 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         gl.uniform1i(gl.getUniformLocation(program,name),unit);
       };
       tex(0,source,'original'); tex(1,mask,'interior');
-      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,LUT_N,1,0,gl.RGBA,gl.UNSIGNED_BYTE,radii);
-      gl.uniform1i(gl.getUniformLocation(program,'radialBounds'),2);
       timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
       return true;
     } catch (err) {
