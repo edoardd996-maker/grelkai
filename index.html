@@ -459,7 +459,17 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   const make=()=>new Float32Array(N);
   let vx=make(),vy=make(),tx=make(),ty=make(),pressure=make(),pressureNext=make(),div=make();
   let density=make(),heat=make(),pigment=make(),scratch=make(),correct=make();
-  const texels=new Uint8Array(N*4);
+  let texels=new Float32Array(N*4),pixelType;
+  const filtered=new Float32Array(N*4),tmp=new Float32Array(N*4);
+  // Smooth the optical fields, never the velocity or the final image.
+  // Normalized convolution prevents empty grid cells darkening the glass edge.
+  function blurAxis(src,dst,stride){
+    for(let i=0;i<N;i++){
+      const k=i*4;
+      if(xx[i]<2||xx[i]>=NX-2||yy[i]<2||yy[i]>=NY-2)continue;
+      for(let j=k;j<k+4;j++)dst[j]=(6*src[j]+4*(src[j-stride]+src[j+stride])+src[j-2*stride]+src[j+2*stride])*.0625;
+    }
+  }
   const saturate=v=>Math.max(0,Math.min(1,v));
   let initialMass=0,fluidClock=0,fluidAccumulator=0,fluidTexture=null,lastFluidHit=-100;
   for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){
@@ -471,7 +481,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       // A connected resin body and irregular air headspace at the top.
       const pocket=Math.exp(-((px-1140)**2/19000+(py-235)**2/4200));
       const pocket2=Math.exp(-((px-1410)**2/4400+(py-245)**2/9200));
-      density[i]=saturate(.84+.10*Math.sin(angle*2.5+rad*.023)-.79*pocket-.55*pocket2);
+      density[i]=saturate(.84+.10*Math.sin(angle*2+rad*.023)-.79*pocket-.55*pocket2);
       heat[i]=saturate(.49+.28*Math.sin(angle*2+rad*.029)+.17*Math.cos(px*.016-py*.022));
       pigment[i]=saturate(.53+.32*Math.sin(angle*3-rad*.017)+.08*Math.cos(px*.035+py*.021));
       vx[i]=-(y-NY*.5)*.105;vy[i]=(x-NX*.5)*.105;
@@ -563,9 +573,20 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     for(const i of active)density[i]=saturate(density[i]+correction);
   }
   function encodeFluid(){
-    for(const i of active){const k=i*4;texels[k]=Math.round(density[i]*255);texels[k+1]=Math.round(heat[i]*255);texels[k+2]=Math.round(pigment[i]*255);texels[k+3]=Math.round(Math.min(1,dist[i]/15)*255);}
+    filtered.fill(0);
+    for(const i of active){
+      const k=i*4;
+      filtered[k]=density[i];filtered[k+1]=heat[i];filtered[k+2]=pigment[i];filtered[k+3]=1;
+    }
+    for(let pass=0;pass<4;pass++){
+      blurAxis(filtered,tmp,4);blurAxis(tmp,filtered,NX*4);
+    }
+    const scale=texels instanceof Float32Array?1:255;
+    for(let k=0;k<filtered.length;k+=4){
+      const m=filtered[k+3],w=scale/Math.max(.0001,m);
+      texels[k]=filtered[k]*w;texels[k+1]=filtered[k+1]*w;texels[k+2]=filtered[k+2]*w;texels[k+3]=m*scale;
+    }
   }
-  encodeFluid();
   const vertex = `
     attribute vec2 position;
     varying vec2 uv;
@@ -600,69 +621,37 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       return texture2D(fluid,vec2(hx.x,hy.x))*wx.x*wy.x+texture2D(fluid,vec2(hx.y,hy.x))*wx.y*wy.x+
              texture2D(fluid,vec2(hx.x,hy.y))*wx.x*wy.y+texture2D(fluid,vec2(hx.y,hy.y))*wx.y*wy.y;
     }
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
-    float noise(vec2 p){
-      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
-    }
-    float fbm(vec2 p){return .55*noise(p)+.28*noise(p*2.05+vec2(17.2,8.1))+.12*noise(p*4.12)+.05*noise(p*8.2);}
-    float surface(vec4 f,vec2 p) {
-      float pattern=f.g*2.65+f.b*3.25;
-      float detail=fbm(p*.029+vec2(f.g*4.,f.b*3.));
-      // Convex, raised resin surfaces and folds illuminated in depth.
-      return .29*sqrt(max(.001,f.a))+.48*f.r+.13*f.g+.075*sin(pattern*3.14159+detail*1.45)+.025*detail;
+    float layer(vec4 f){
+      return .56*f.r+.29*f.g+.15*f.b;
     }
     void main(){
       vec2 p=uv*size;
       vec3 glass=texture2D(original,uv).rgb;
       float cavity=texture2D(interior,uv).a;
-      if(cavity<.01){gl_FragColor=vec4(glass,1.);return;}
+      if(cavity<.005){gl_FragColor=vec4(glass,1.);return;}
       vec4 f=field(p);
-      float t=seconds;
-      float d=f.r,temperature=f.g,pigment=f.b;
-      // A crisp but gently eased meniscus, with a tiny capillary disturbance.
-      vec2 st=p*.021+vec2(2.9*temperature,3.8*pigment);
-      float n=fbm(st+vec2(t*.018,-t*.014));
-      float fine=fbm(p*.063+vec2(temperature*5.8,pigment*4.1));
-      float density=d+(n-.5)*.032;
-      float liquidMask=smoothstep(.414,.505,density);
-      float hot=clamp(.54*temperature+.46*pigment+.23*(n-.5),0.,1.);
-      float depth=smoothstep(.015,.74,f.a);
-      float body=clamp(.32+.64*depth+.16*d,0.,1.);
-      float marbling=hot+.09*(fine-.5);
-      // Rich optical absorption from the ruby-brown regions into golden honey.
-      vec3 dark=vec3(.095,.010,.0015);
-      vec3 amber=vec3(.69,.127,.003);
-      vec3 honey=vec3(1.,.58,.066);
-      vec3 col=mix(dark,amber,smoothstep(.21,.59,marbling));
-      col=mix(col,honey,smoothstep(.52,.84,marbling));
-      col*=.60+.58*body;
-      float pattern=temperature*2.65+pigment*3.25+n*.36;
-      float vein=pow(.5+.5*sin(pattern*3.14159),12.);
-      float hairline=pow(.5+.5*sin(pattern*6.28318+fine*.65),28.);
-      col+=vec3(.72,.28,.012)*vein*(.45+.55*n);
-      col+=vec3(.22,.10,.005)*hairline*depth;
-      vec2 ex=vec2(4.,0.),ey=vec2(0.,4.);
-      float gx=surface(field(p+ex),p+ex)-surface(field(p-ex),p-ex);
-      float gy=surface(field(p+ey),p+ey)-surface(field(p-ey),p-ey);
-      vec3 normal=normalize(vec3(-gx*16.,-gy*16.,1.));
-      vec3 light1=normalize(vec3(-.46,-.41,1.));
-      vec3 light2=normalize(vec3(.46,.58,1.));
-      float a=max(0.,dot(normal,light1)),b=max(0.,dot(normal,light2));
-      float spec=pow(a,58.)*.94+pow(b,42.)*.64;
-      float broad=pow(a,7.)*.18+pow(b,7.)*.13;
-      vec3 reflectColor=vec3(1.,.69,.22);
-      col+=reflectColor*(spec+ broad);
-      // Thin specular capillary highlights follow the liquid surface itself.
-      float meniscus=exp(-pow((density-.466)*24.,2.));
-      float rim=meniscus*(.17+pow(a,9.)*.70+pow(b,10.)*.50);
-      col+=vec3(1.,.52,.07)*rim;
-      vec3 resin=clamp(col+glass*vec3(.12,.055,.012),0.,1.);
-      // Keep the glass wall & optical reflection untouched: no displacement of the photo.
-      float luminance=dot(glass,vec3(.2126,.7152,.0722));
-      float glaze=smoothstep(.31,.85,luminance);
-      vec3 result=mix(glass,resin,liquidMask*cavity*.96);
-      result=mix(result,max(result,glass),glaze*.88);
+      vec2 x=vec2(8.,0.);
+      vec2 slope=vec2(layer(field(p+x))-layer(field(p-x)),
+                      layer(field(p+x.yx))-layer(field(p-x.yx)));
+      float level=f.r-.485;
+      float wet=smoothstep(-.032,.032,level);
+      float heat=.61*f.g+.39*f.b;
+      float body=heat+.18*(f.r-.72);
+      vec3 wine=vec3(.255,.035,.005),amber=vec3(.86,.235,.012);
+      vec3 resin=mix(wine,amber,smoothstep(.15,.62,body));
+      resin=mix(resin,vec3(1.,.675,.134),smoothstep(.54,.87,body));
+      vec3 normal=normalize(vec3(-4.2*slope,1.));
+      float key=max(0.,dot(normal,normalize(vec3(-.44,-.32,1.))));
+      float bounce=max(0.,dot(normal,normalize(vec3(.32,.54,1.))));
+      float gleam=.42*pow(key,25.)+.33*pow(bounce,19.);
+      float fold=(f.g-.52)*10.+(f.b-.5)*5.;
+      float silk=exp(-fold*fold);
+      float edge=level*34.;
+      float lip=exp(-edge*edge);
+      resin+=vec3(1.,.54,.105)*(gleam+.21*silk+.39*lip);
+      float reflection=smoothstep(.24,.83,dot(glass,vec3(.213,.715,.072)));
+      vec3 result=mix(glass,resin,cavity*wet*(.66+.22*f.a));
+      result=mix(result,max(result,glass),reflection);
       gl_FragColor=vec4(result,1.);
     }`;
   function buildGL() {
@@ -698,10 +687,15 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         gl.uniform1i(gl.getUniformLocation(program,name),unit);
       };
       tex(0,source,'original'); tex(1,mask,'interior');
+      const full=gl.getExtension('OES_texture_float')&&gl.getExtension('OES_texture_float_linear');
+      pixelType=full?gl.FLOAT:gl.UNSIGNED_BYTE;
+      if(!full)texels=new Uint8Array(N*4);
+      scene.dataset.optics=full?'float32':'smooth8';
+      encodeFluid();
       gl.activeTexture(gl.TEXTURE2);fluidTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fluidTexture);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NX,NY,0,gl.RGBA,gl.UNSIGNED_BYTE,texels);gl.uniform1i(gl.getUniformLocation(program,'fluid'),2);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NX,NY,0,gl.RGBA,pixelType,texels);gl.uniform1i(gl.getUniformLocation(program,'fluid'),2);
       timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
       return true;
     } catch (err) {
@@ -820,7 +814,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     if(gl&&program) {
       fluidAccumulator+=dt;let changed=false;let ticks=0;
       while(fluidAccumulator>=1/30&&ticks<2){fluidStep(1/30);fluidAccumulator-=1/30;ticks++;changed=true;}
-      if(changed){encodeFluid();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fluidTexture);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NY,gl.RGBA,gl.UNSIGNED_BYTE,texels);scene.dataset.fluidSteps=String(Math.round(fluidClock*30));}
+      if(changed){encodeFluid();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fluidTexture);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NY,gl.RGBA,pixelType,texels);scene.dataset.fluidSteps=String(Math.round(fluidClock*30));}
       gl.uniform1f(timeLoc,time); gl.uniform3f(impactLoc,impact[0],impact[1],impact[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       liquid.classList.add('ready');
