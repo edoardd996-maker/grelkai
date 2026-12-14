@@ -606,7 +606,12 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
     }
     float fbm(vec2 p){return .55*noise(p)+.28*noise(p*2.05+vec2(17.2,8.1))+.12*noise(p*4.12)+.05*noise(p*8.2);}
-    float height(vec4 f){return f.r*.7+f.g*.27+f.b*.14;}
+    float surface(vec4 f,vec2 p) {
+      float pattern=f.g*2.65+f.b*3.25;
+      float detail=fbm(p*.029+vec2(f.g*4.,f.b*3.));
+      // Convex, raised resin surfaces and folds illuminated in depth.
+      return .29*sqrt(max(.001,f.a))+.48*f.r+.13*f.g+.075*sin(pattern*3.14159+detail*1.45)+.025*detail;
+    }
     void main(){
       vec2 p=uv*size;
       vec3 glass=texture2D(original,uv).rgb;
@@ -614,42 +619,49 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       if(cavity<.01){gl_FragColor=vec4(glass,1.);return;}
       vec4 f=field(p);
       float t=seconds;
-      // An optically thick, translucent material. Its density and pigments
-      // come entirely from the fluid state, not from the background image.
       float d=f.r,temperature=f.g,pigment=f.b;
-      float liquidMask=smoothstep(.27,.59,d);
-      vec2 st=p*.019+vec2(2.7*temperature,3.2*pigment);
-      float n=fbm(st+vec2(t*.024,-t*.018));
-      float fine=fbm(p*.082+vec2(temperature*6.,pigment*4.));
-      float hot=clamp(.54*temperature+.44*pigment+.28*(n-.5),0.,1.);
-      float depth=smoothstep(.02,.75,f.a);
+      // A crisp but gently eased meniscus, with a tiny capillary disturbance.
+      vec2 st=p*.021+vec2(2.9*temperature,3.8*pigment);
+      float n=fbm(st+vec2(t*.018,-t*.014));
+      float fine=fbm(p*.063+vec2(temperature*5.8,pigment*4.1));
+      float density=d+(n-.5)*.032;
+      float liquidMask=smoothstep(.414,.505,density);
+      float hot=clamp(.54*temperature+.46*pigment+.23*(n-.5),0.,1.);
+      float depth=smoothstep(.015,.74,f.a);
       float body=clamp(.32+.64*depth+.16*d,0.,1.);
-      vec3 dark=vec3(.195,.022,.002);
-      vec3 amber=vec3(.92,.285,.012);
-      vec3 honey=vec3(1.,.67,.15);
-      vec3 col=mix(dark,amber,smoothstep(.10,.67,hot));
-      col=mix(col,honey,smoothstep(.58,.92,hot)*.84);
-      // Beer-Lambert-style deep warm absorption and illumination inside the resin.
-      col*=.63+.43*body;
-      float vein=exp(-pow((hot+.12*(fine-.5)-.55)*9.,2.));
-      col+=vec3(.52,.23,.015)*vein*(.24+.76*n);
-      float gx=height(field(p+vec2(5.,0.)))-height(field(p-vec2(5.,0.)));
-      float gy=height(field(p+vec2(0.,5.)))-height(field(p-vec2(0.,5.)));
-      float rough=(fine-.5)*.11;
-      vec3 normal=normalize(vec3(-gx*8.+rough,-gy*8.-rough,1.));
-      vec3 light=normalize(vec3(-.52,-.65,1.));
-      float spec=pow(max(0.,dot(normal,light)),26.);
-      float broad=pow(max(0.,dot(normal,light)),5.);
-      col+=vec3(1.,.68,.23)*(.23*broad+.7*spec);
-      float meniscus=exp(-pow((d-.46)*13.,2.));
-      col+=vec3(1.,.53,.075)*meniscus*(.30+.55*broad);
-      float caustic=pow(max(0.,sin((pigment*.93+temperature*.51+n*.16)*17.)),10.);
-      col+=vec3(.28,.13,.015)*caustic*depth;
+      float marbling=hot+.09*(fine-.5);
+      // Rich optical absorption from the ruby-brown regions into golden honey.
+      vec3 dark=vec3(.095,.010,.0015);
+      vec3 amber=vec3(.69,.127,.003);
+      vec3 honey=vec3(1.,.58,.066);
+      vec3 col=mix(dark,amber,smoothstep(.21,.59,marbling));
+      col=mix(col,honey,smoothstep(.52,.84,marbling));
+      col*=.60+.58*body;
+      float pattern=temperature*2.65+pigment*3.25+n*.36;
+      float vein=pow(.5+.5*sin(pattern*3.14159),12.);
+      float hairline=pow(.5+.5*sin(pattern*6.28318+fine*.65),28.);
+      col+=vec3(.72,.28,.012)*vein*(.45+.55*n);
+      col+=vec3(.22,.10,.005)*hairline*depth;
+      vec2 ex=vec2(4.,0.),ey=vec2(0.,4.);
+      float gx=surface(field(p+ex),p+ex)-surface(field(p-ex),p-ex);
+      float gy=surface(field(p+ey),p+ey)-surface(field(p-ey),p-ey);
+      vec3 normal=normalize(vec3(-gx*16.,-gy*16.,1.));
+      vec3 light1=normalize(vec3(-.46,-.41,1.));
+      vec3 light2=normalize(vec3(.46,.58,1.));
+      float a=max(0.,dot(normal,light1)),b=max(0.,dot(normal,light2));
+      float spec=pow(a,58.)*.94+pow(b,42.)*.64;
+      float broad=pow(a,7.)*.18+pow(b,7.)*.13;
+      vec3 reflectColor=vec3(1.,.69,.22);
+      col+=reflectColor*(spec+ broad);
+      // Thin specular capillary highlights follow the liquid surface itself.
+      float meniscus=exp(-pow((density-.466)*24.,2.));
+      float rim=meniscus*(.17+pow(a,9.)*.70+pow(b,10.)*.50);
+      col+=vec3(1.,.52,.07)*rim;
+      vec3 resin=clamp(col+glass*vec3(.12,.055,.012),0.,1.);
+      // Keep the glass wall & optical reflection untouched: no displacement of the photo.
       float luminance=dot(glass,vec3(.2126,.7152,.0722));
       float glaze=smoothstep(.31,.85,luminance);
-      vec3 resin=clamp(col+glass*vec3(.14,.07,.015),0.,1.);
       vec3 result=mix(glass,resin,liquidMask*cavity*.96);
-      // The photographic crystal highlights are stationary and remain on top.
       result=mix(result,max(result,glass),glaze*.88);
       gl_FragColor=vec4(result,1.);
     }`;
