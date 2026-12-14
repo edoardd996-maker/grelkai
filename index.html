@@ -169,7 +169,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 }
 
 @media(prefers-reduced-motion: reduce) {
-  #amber-liquid, #amber-particles { display: none; }
+  #amber-liquid { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
 </style>
@@ -323,6 +323,8 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   const liquid = document.getElementById('amber-liquid');
   const particles = document.getElementById('amber-particles');
   const ctx = particles.getContext('2d', {alpha:true});
+  const beadSource = new Image();
+  beadSource.src = 'assets/hero-amber.webp';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   if (!scene || !ctx) return;
   let gl, program, timeLoc, impactLoc, running = false, visible = true, raf = 0, last = 0, time = 0;
@@ -371,13 +373,13 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       float r = length(d);
       // Broad travelling shear and circulation in the annulus. Two coherent
       // streams move at different rates, folding the same gold texture.
-      float phase = .78*t;
-      float theta = .145*sin(2.4*angle - phase + r*.019)
+      float phase = 1.02*t;
+      float theta = .145*sin(2.*angle - phase + r*.019)
                     + .065*sin(4.*angle + phase*.64 - r*.012)
                     + .040*sin(angle + phase*.36);
       float st = sin(theta), ct = cos(theta);
       vec2 tangential = vec2(ct*d.x-st*d.y,st*d.x+ct*d.y)-d;
-      vec2 radial = normalize(d+vec2(.01)) * (12.*sin(2.8*angle - phase*.85 + r*.014) + 7.*sin(5.*angle + phase*.54));
+      vec2 radial = normalize(d+vec2(.01)) * (12.*sin(3.*angle - phase*.85 + r*.014) + 7.*sin(5.*angle + phase*.54));
       vec2 q = p;
       vec2 vort = swirl(q,vec2(1040.+36.*sin(t*.38),280.+28.*cos(t*.44)),155.,.34*sin(t*.74+1.1));
       vort += swirl(q,vec2(1000.+32.*cos(t*.43),663.+25.*sin(t*.46)),180.,.48*sin(t*.66-1.5));
@@ -505,9 +507,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     }
   }
   function resize() {
-    const rect = liquid.getBoundingClientRect();
+    const rect = particles.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const dpr = Math.min(devicePixelRatio || 1,2.5,3840/rect.width,2160/rect.height);
+    const dpr = Math.min(Math.max(devicePixelRatio || 1,1.35),2.5,3840/rect.width,2160/rect.height);
     const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
     if(liquid.width!==w||liquid.height!==h){liquid.width=w;liquid.height=h;}
     if(particles.width!==w||particles.height!==h){particles.width=w;particles.height=h;}
@@ -517,12 +519,14 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   }
   function drawParticles() {
     ctx.clearRect(0,0,W,H);
-    const sx=source.naturalWidth/W,sy=source.naturalHeight/H;
-    for(const b of beads) {
+    if (!beadSource.complete || !beadSource.naturalWidth) return;
+    const sx=beadSource.naturalWidth/W,sy=beadSource.naturalHeight/H;
+    const logoDot = {x:1427,y:100+5*Math.sin(time*.75),r:55,rotation:0};
+    for(const b of [logoDot,...beads]) {
       ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rotation);
       ctx.beginPath();ctx.arc(0,0,b.r,0,TAU);ctx.clip();
-      // Sample the photographic glass bead at native 4K, not a gradient or a flat icon.
-      ctx.drawImage(source,(1464-55)*sx,(106-55)*sy,110*sx,110*sy,-b.r,-b.r,b.r*2,b.r*2);
+      // Sample the actual glass bead from the original scene, not a flat icon.
+      ctx.drawImage(beadSource,(1464-55)*sx,(106-55)*sy,110*sx,110*sy,-b.r,-b.r,b.r*2,b.r*2);
       ctx.restore();
     }
   }
@@ -552,7 +556,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     new ResizeObserver(resize).observe(scene);
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{threshold:.01}).observe(scene);
     document.addEventListener('visibilitychange',sync);
-    reduce.addEventListener('change',()=>{resize();sync();});
+    reduce.addEventListener('change',()=>{resize();drawParticles();sync();});
+    beadSource.addEventListener('load',drawParticles,{once:true});
+    drawParticles();
     liquid.addEventListener('webglcontextlost',e=>{e.preventDefault();liquid.classList.remove('ready');gl=null;program=null;scene.dataset.renderer='static-fallback';});
     liquid.addEventListener('webglcontextrestored',()=>{const ok=buildGL();scene.dataset.renderer=ok?'webgl':'static-fallback';resize();});
     sync();
