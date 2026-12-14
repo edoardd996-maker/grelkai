@@ -28,9 +28,8 @@ h1,h2,h3,p { margin: 0; }
 h1,h2 { letter-spacing: -.045em; line-height: 1.06; }
 h3 { line-height: 1.25; letter-spacing: -.02em; }
 .wrap { width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
-/* Full-screen amber scene. The sculpture is fixed, with independently
-   animated light and glass objects layered inside the same viewBox. */
-.hero { position: relative; isolation: isolate; overflow: hidden; background: #291006; color: white; padding: 36px 0 42px; min-height: 100svh; display: flex; }
+/* Amber scene: the original glass stays fixed; only its interior texture flows. */
+.hero { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 76% 52%, #542108 0%, #301006 50%, #210900 100%); color: white; padding: 36px 0 42px; min-height: 100svh; display: flex; }
 .hero > .wrap { display: flex; flex-direction: column; min-height: 0; }
 .hero-top { display: flex; align-items: center; justify-content: flex-start; gap: 26px; position: relative; z-index: 2; }
 .logo { display: block; flex-shrink: 0; width: 124px; aspect-ratio: 1174 / 451; background: var(--brand-logo) center / contain no-repeat; }
@@ -42,8 +41,8 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 .hero h1 span { color: #ffdb87; }
 .hero-copy p { font-size: clamp(17px, 1.9vw, 22px); color: #f4e2c0; max-width: 510px; margin-top: 24px; }
 .hero-art { position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden; }
-.hero-art svg { width: 100%; height: 100%; display: block; }
-.hero-art::after { position: absolute; content: ""; inset: 0; background: linear-gradient(90deg, #200a06ae 0%, #200a0670 32%, #200a0600 63%), linear-gradient(0deg, #210900cf 0%, #21090055 17%, transparent 31%); }
+.hero-art svg { position: absolute; top: 0; right: 0; width: auto; max-width: 100%; height: calc(100% - 100px); aspect-ratio: 1672 / 941; display: block; }
+.hero-art::after { position: absolute; content: ""; inset: 0; background: linear-gradient(90deg, #200a06ae 0%, #200a0670 32%, #200a0600 63%), linear-gradient(0deg, #210900b0 0%, #21090026 12%, transparent 24%); }
 .hero .nav-grid { position: relative; z-index: 1; }
 .hero .nav-card { background: #29100680; backdrop-filter: blur(16px); }
 .hero .nav-card:hover { background: #6b360c96; }
@@ -125,7 +124,8 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   .hero-copy { width: 100%; padding: 38px 0 8px; }
   .hero h1 { font-size: clamp(35px, 9.7vw, 51px); }
   .hero-copy p { font-size: 17px; margin-top: 18px; }
-  .hero-art { position: relative; inset: auto; z-index: 0; width: 143%; margin: -2px 0 12px -43%; aspect-ratio: 1672 / 941; }
+  .hero-art { position: relative; inset: auto; z-index: 0; width: 132%; margin: -2px 0 12px -32%; aspect-ratio: 1672 / 941; }
+  .hero-art svg { position: static; width: 100%; max-width: none; height: 100%; }
   .hero-art::after { background: linear-gradient(0deg, #291006 0%, transparent 16%, transparent 85%, #291006 100%); }
   .nav-grid { grid-template-columns: 1fr; gap: 9px; }
   .nav-card { min-height: 0; gap: 7px; padding: 14px 17px; }
@@ -164,6 +164,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 }
 
 @media(prefers-reduced-motion: reduce) {
+  .fluid-motion { display: none; }
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
 </style>
@@ -181,87 +182,42 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       <p>Три инструмента для привлечения новых клиентов и обработки заинтересованной аудитории.</p>
     </div>
       <div class="hero-art" aria-hidden="true">
-        <svg id="amber-scene" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <svg id="amber-scene" viewBox="0 0 1672 941" preserveAspectRatio="xMaxYMid meet" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <!-- The inner boundary leaves the sculpted glass rim undisturbed. -->
-            <clipPath id="letter-interior">
-              <path clip-rule="evenodd" d="M1334 246 C1272 211 1215 192 1157 192 C985 194 830 334 830 499 C830 663 972 793 1152 797 C1227 799 1293 778 1345 741 L1345 765 Q1348 794 1381 795 L1460 795 Q1490 793 1490 765 L1490 210 Q1489 186 1464 186 L1392 186 Q1354 186 1349 225 Z
-              M1159 302 C1268 302 1355 390 1355 496 C1355 605 1266 692 1159 692 C1050 692 965 607 965 497 C965 389 1051 302 1159 302 Z"/>
-            </clipPath>
-            <!-- A soft alpha threshold causes adjacent drops to join as liquid,
-                 then separate again as their paths diverge. The photograph is fixed. -->
-            <filter id="wax-coalescence" filterUnits="userSpaceOnUse" x="802" y="158" width="730" height="672" color-interpolation-filters="sRGB">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="soft"/>
-              <feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="connected"/>
-              <feGaussianBlur in="connected" stdDeviation="1.25"/>
+            <!-- Only existing pixels move. The softened inset mask protects the original glass rim and hole. -->
+            <filter id="soft-interior" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="13"/>
             </filter>
-            <radialGradient id="amber-wax" cx="36%" cy="27%" r="76%">
-              <stop offset="0" stop-color="#fff0a2"/>
-              <stop offset=".24" stop-color="#ffc14b"/>
-              <stop offset=".54" stop-color="#e88508"/>
-              <stop offset=".82" stop-color="#a93a02"/>
-              <stop offset="1" stop-color="#702100"/>
-            </radialGradient>
-            <radialGradient id="dark-wax" cx="31%" cy="24%" r="80%">
-              <stop offset="0" stop-color="#ffd477"/>
-              <stop offset=".28" stop-color="#e98608"/>
-              <stop offset=".63" stop-color="#ba4501"/>
-              <stop offset="1" stop-color="#671900"/>
-            </radialGradient>
+            <mask id="letter-fluid-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">
+              <path fill="white" fill-rule="evenodd" filter="url(#soft-interior)" d="M1337 268 C1280 226 1219 215 1157 215 C990 215 855 345 855 499 C855 651 981 769 1152 774 C1225 777 1296 753 1355 714 L1355 751 Q1358 772 1381 772 L1447 772 Q1468 770 1468 744 L1468 224 Q1467 209 1450 209 L1398 209 Q1372 209 1367 249 Z M1159 282 C1278 282 1373 377 1373 496 C1373 617 1279 712 1159 712 C1038 712 945 617 945 497 C945 377 1038 282 1159 282 Z"/>
+            </mask>
+            <filter id="viscous-flow" filterUnits="userSpaceOnUse" x="780" y="145" width="770" height="715" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".006 .008" numOctaves="2" seed="11" result="flow"/>
+              <feOffset in="flow" dx="0" dy="0" result="drifting-flow">
+                <animate attributeName="dx" values="0;44;15;-44;0" dur="28s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
+                <animate attributeName="dy" values="-30;0;45;0;-30" dur="28s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
+              </feOffset>
+              <feDisplacementMap in="SourceGraphic" in2="drifting-flow" scale="108" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <linearGradient id="scene-edge-x">
+              <stop offset="0" stop-color="black"/><stop offset=".055" stop-color="white"/>
+              <stop offset=".965" stop-color="white"/><stop offset="1" stop-color="black"/>
+            </linearGradient>
+            <linearGradient id="scene-edge-y" x2="0" y2="1">
+              <stop offset="0" stop-color="black"/><stop offset=".035" stop-color="white"/>
+              <stop offset=".88" stop-color="white"/><stop offset="1" stop-color="black"/>
+            </linearGradient>
+            <mask id="scene-x"><rect width="1672" height="941" fill="url(#scene-edge-x)"/></mask>
+            <mask id="scene-y"><rect width="1672" height="941" fill="url(#scene-edge-y)"/></mask>
             <clipPath id="sphere-cutout"><circle cx="1464" cy="106" r="56"/></clipPath>
             <symbol id="amber-sphere" viewBox="1407 49 114 114">
               <image href="assets/hero-amber.webp" width="1672" height="941" clip-path="url(#sphere-cutout)"/>
             </symbol>
           </defs>
+          <g mask="url(#scene-x)"><g mask="url(#scene-y)">
           <image href="assets/hero-amber-4k.webp" width="1672" height="941" preserveAspectRatio="none"/>
-          <g clip-path="url(#letter-interior)">
-            <g filter="url(#wax-coalescence)" opacity=".78">
-              <ellipse rx="52" ry="37" fill="url(#amber-wax)">
-                <animateMotion dur="34s" begin="-1s" repeatCount="indefinite" path="M1114 744 C984 732 888 632 901 497 C914 355 1016 255 1150 245 C1280 235 1390 274 1419 370 C1440 480 1418 626 1420 695 C1422 748 1300 762 1240 752 C1184 747 1152 747 1114 744 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="10s" begin="-1s" values="52;43;58;52" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="10s" begin="-1s" values="37;52;33;37" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="30" ry="36" fill="url(#dark-wax)">
-                <animateMotion dur="31s" begin="-4.0s" repeatCount="indefinite" path="M1114 744 C984 732 888 632 901 497 C914 355 1016 255 1150 245 C1280 235 1390 274 1419 370 C1440 480 1418 626 1420 695 C1422 748 1300 762 1240 752 C1184 747 1152 747 1114 744 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="11s" begin="-2s" values="30;38;29;30" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="11s" begin="-2s" values="36;25;42;36" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="45" ry="52" fill="url(#amber-wax)">
-                <animateMotion dur="39s" begin="-12.5s" repeatCount="indefinite" path="M1114 744 C984 732 888 632 901 497 C914 355 1016 255 1150 245 C1280 235 1390 274 1419 370 C1440 480 1418 626 1420 695 C1422 748 1300 762 1240 752 C1184 747 1152 747 1114 744 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="12s" begin="-3s" values="45;53;36;45" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="12s" begin="-3s" values="52;40;63;52" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="25" ry="29" fill="url(#amber-wax)">
-                <animateMotion dur="35s" begin="-14.5s" repeatCount="indefinite" path="M1114 744 C984 732 888 632 901 497 C914 355 1016 255 1150 245 C1280 235 1390 274 1419 370 C1440 480 1418 626 1420 695 C1422 748 1300 762 1240 752 C1184 747 1152 747 1114 744 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="13s" begin="-4s" values="25;35;22;25" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="13s" begin="-4s" values="29;23;36;29" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="47" ry="34" fill="url(#dark-wax)">
-                <animateMotion dur="36s" begin="-22s" repeatCount="indefinite" path="M1114 744 C984 732 888 632 901 497 C914 355 1016 255 1150 245 C1280 235 1390 274 1419 370 C1440 480 1418 626 1420 695 C1422 748 1300 762 1240 752 C1184 747 1152 747 1114 744 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="14s" begin="-5s" values="47;34;48;47" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="14s" begin="-5s" values="34;48;32;34" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="24" ry="22" fill="url(#amber-wax)">
-                <animateMotion dur="33s" begin="-24.7s" repeatCount="indefinite" path="M1114 744 C984 732 888 632 901 497 C914 355 1016 255 1150 245 C1280 235 1390 274 1419 370 C1440 480 1418 626 1420 695 C1422 748 1300 762 1240 752 C1184 747 1152 747 1114 744 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="10s" begin="-6s" values="24;28;20;24" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="10s" begin="-6s" values="22;29;20;22" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="30" ry="54" fill="url(#amber-wax)">
-                <animateMotion dur="26s" begin="-4s" repeatCount="indefinite" path="M1406 723 C1382 634 1391 479 1403 387 C1414 310 1440 309 1450 392 C1462 494 1467 636 1452 711 C1442 756 1421 763 1406 723 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="11s" begin="-7s" values="30;37;26;30" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="11s" begin="-7s" values="54;33;60;54" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="24" ry="34" fill="url(#dark-wax)">
-                <animateMotion dur="29s" begin="-7s" repeatCount="indefinite" path="M1406 723 C1382 634 1391 479 1403 387 C1414 310 1440 309 1450 392 C1462 494 1467 636 1452 711 C1442 756 1421 763 1406 723 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="12s" begin="-8s" values="24;30;22;24" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="12s" begin="-8s" values="34;23;42;34" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-              <ellipse rx="27" ry="42" fill="url(#amber-wax)">
-                <animateMotion dur="31s" begin="-17s" repeatCount="indefinite" path="M1406 723 C1382 634 1391 479 1403 387 C1414 310 1440 309 1450 392 C1462 494 1467 636 1452 711 C1442 756 1421 763 1406 723 Z" calcMode="paced"/>
-                <animate attributeName="rx" dur="13s" begin="-9s" values="27;32;23;27" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-                <animate attributeName="ry" dur="13s" begin="-9s" values="42;30;51;42" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
-              </ellipse>
-            </g>
+          <g class="fluid-motion" mask="url(#letter-fluid-mask)">
+            <image href="assets/hero-amber-4k.webp" width="1672" height="941" preserveAspectRatio="none" filter="url(#viscous-flow)"/>
           </g>
           <!-- The logo dot remains close to the stem and gently floats. -->
           <g>
@@ -304,6 +260,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
             <use href="#amber-sphere" x="-32" y="-32" width="64" height="64"/>
             <animateMotion dur="34s" begin="-6s" repeatCount="indefinite" path="M1599 763 C1492 854 1262 897 1185 849 C1108 801 1306 783 1439 738 C1572 693 1641 722 1599 763 Z" calcMode="paced"/>
           </g>
+          </g></g>
         </svg>
       </div>
     </div>
