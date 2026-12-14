@@ -585,7 +585,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       const u=(b.x-FX)*NX/FW-.5,v=(b.y-FY)*NY/FH-.5;
       if(b.age>0){
         b.x+=sample(vx,u,v,0)*FW/NX*dt;
-        b.y+=(sample(vy,u,v,0)*FH/NY-3.5-b.r)*dt;
+        b.y+=(sample(vy,u,v,0)*FH/NY-1.2-.36*b.r)*dt;
       }
       const k=j*4;
       airData[k]=b.x;airData[k+1]=b.y;airData[k+2]=b.r;
@@ -654,13 +654,16 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       vec2 x=vec2(8.,0.);
       vec2 slope=vec2(layer(field(p+x))-layer(field(p-x)),
                       layer(field(p+x.yx))-layer(field(p-x.yx)));
-      float level=f.r-.485;
-      float wet=smoothstep(-.015,.015,level);
+      float level=f.r-.365;
+      float wet=smoothstep(-.014,.014,level);
+      // Bronze, burnt amber and narrow transmitted highlights sampled from the service art.
       float heat=.61*f.g+.39*f.b;
-      float body=heat+.18*(f.r-.72);
-      vec3 umber=vec3(.21,.086,.009),amber=vec3(.86,.442,.038);
-      vec3 resin=mix(umber,amber,smoothstep(.22,.62,body));
-      resin=mix(resin,vec3(1.,.806,.315),smoothstep(.59,.83,body));
+      float thickness=smoothstep(.35,.91,f.r)*f.a;
+      float body=heat-.085*(thickness-.6);
+      vec3 resin=mix(vec3(79.,21.,1.),vec3(143.,45.,3.),smoothstep(.17,.48,body));
+      resin=mix(resin,vec3(217.,96.,9.),smoothstep(.43,.69,body));
+      resin=mix(resin,vec3(245.,154.,21.),smoothstep(.67,.89,body))/255.;
+      resin*=exp(-vec3(.09,.26,.45)*thickness);
       vec3 normal=normalize(vec3(-4.2*slope,1.));
       float key=max(0.,dot(normal,normalize(vec3(-.44,-.32,1.))));
       float bounce=max(0.,dot(normal,normalize(vec3(.32,.54,1.))));
@@ -671,9 +674,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       float line=exp(-6700.*(fold-.034)*(fold-.034));
       float edge=level*54.;
       float lip=exp(-edge*edge);
-      resin*=.92+.11*f.a-.19*exp(-1900.*(fold+.06)*(fold+.06));
-      resin+=vec3(1.,.70,.22)*(.28*silk+.23*line+.53*lip);
-      resin+=vec3(1.,.88,.59)*gleam;
+      resin*=.92+.11*f.a-.29*exp(-1250.*(fold+.06)*(fold+.06));
+      resin+=vec3(1.,.53,.085)*(.24*silk+.38*line+.69*lip);
+      resin+=vec3(1.,.79,.44)*gleam;
       for(int j=0;j<6;j++){
         vec4 bubble=air[j];
         vec2 q=(p-bubble.xy)/max(1.,bubble.z);
@@ -686,7 +689,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         }
       }
       float reflection=smoothstep(.18,.72,dot(glass,vec3(.213,.715,.072)));
-      vec3 result=mix(glass,resin,cavity*wet*(.58+.28*f.a));
+      vec3 result=mix(glass,resin,cavity*wet*(.73+.24*f.a));
       result+=max(glass-vec3(.34,.22,.11),vec3(0.))*reflection*.38*wet*cavity;
       result=mix(result,max(result,glass),reflection);
       gl_FragColor=vec4(result,1.);
