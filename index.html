@@ -28,25 +28,22 @@ h1,h2,h3,p { margin: 0; }
 h1,h2 { letter-spacing: -.045em; line-height: 1.06; }
 h3 { line-height: 1.25; letter-spacing: -.02em; }
 .wrap { width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
-.hero { position: relative; isolation: isolate; overflow: hidden; background: #3c290b; color: white; min-height: 650px; padding: 36px 0 42px; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 82% 32%, #b27b24 0%, #66420e 34%, #35270f 76%); }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #241a0cd9 0%, #2a1d0c80 44%, transparent 78%); }
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+/* The monogram stays behind the heading on wide screens, with a separate
+   image row on narrow screens to keep the full sculpture visible. */
+.hero { position: relative; isolation: isolate; overflow: hidden; background: #291006; color: white; padding: 36px 0 42px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; position: relative; z-index: 2; }
 .logo { display: block; flex-shrink: 0; width: 124px; aspect-ratio: 1174 / 451; background: var(--brand-logo) center / contain no-repeat; }
 .overline { font-weight: 600; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; }
 .hero-top .overline { color: #f3deb3; }
-.hero-copy { position: relative; max-width: 760px; padding: 94px 0 64px; }
-.hero h1 { font-size: clamp(43px, 5.8vw, 79px); font-weight: 750; text-wrap: balance; }
+.hero-stage { position: relative; display: flex; align-items: center; min-height: clamp(400px, 42vw, 530px); isolation: isolate; }
+.hero-copy { position: relative; z-index: 1; width: 53%; padding: 55px 0; }
+.hero h1 { font-size: clamp(43px, 5.15vw, 74px); font-weight: 750; text-wrap: balance; }
 .hero h1 span { color: #ffdb87; }
-.hero-copy p { font-size: clamp(17px, 1.9vw, 22px); color: #f4e2c0; max-width: 540px; margin-top: 24px; }
-.hero-art { position: absolute; z-index: -1; width: min(55vw, 770px); aspect-ratio: 1; top: -55px; right: -7%; pointer-events: none; }
-.orb { position: absolute; border-radius: 50%; will-change: transform; }
-.orb-main { inset: 10% 9% 13% 12%; background: radial-gradient(circle at 35% 28%, #fff2ba 0%, #f6c258 13%, #c3892a 38%, #70480c 70%); box-shadow: inset -24px -30px 70px #332006b0, 0 0 100px #f4b94139; animation: float 13s ease-in-out infinite; }
-.orb-ring { inset: 2% 4% 7% 4%; border: clamp(30px, 5vw, 76px) solid #edbc563b; box-shadow: inset 2px 2px 3px #ffe5a980, 0 0 0 1px #ffe5a970; transform: rotate(-29deg) scaleY(.65); animation: orbit 18s ease-in-out infinite; }
-.orb-small { width: 24%; height: 24%; right: 5%; top: 13%; background: radial-gradient(circle at 32% 24%, #fff1b1, #d79a2a 43%, #6e460e); box-shadow: 0 15px 50px #3a230850; animation: float 10s ease-in-out infinite reverse; }
-.orb-dot { width: 6%; height: 6%; left: 10%; top: 22%; background: #ffe8af; box-shadow: 0 0 30px #ffda6f; animation: float 8s ease-in-out infinite; }
-@keyframes float { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-19px,22px); } }
-@keyframes orbit { 0%,100% { transform: rotate(-29deg) scaleY(.65); } 50% { transform: rotate(-48deg) scaleY(.8); } }
+.hero-copy p { font-size: clamp(17px, 1.9vw, 22px); color: #f4e2c0; max-width: 510px; margin-top: 24px; }
+.hero-art { position: absolute; z-index: -1; inset: -20px -30px -14px auto; width: 83%; pointer-events: none; overflow: hidden; }
+.hero-art img { width: 100%; height: 100%; object-fit: contain; object-position: center right; animation: amber-breathe 12s ease-in-out infinite; }
+.hero-art::after { position: absolute; content: ""; inset: 0; background: linear-gradient(90deg, #291006 0%, #291006c9 13%, #29100600 46%), linear-gradient(0deg, #291006 0%, transparent 15%, transparent 90%, #291006 100%); }
+@keyframes amber-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
 .nav-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
 .nav-card { display: flex; flex-direction: column; gap: 12px; min-height: 140px; padding: 22px; border: 1px solid #ffdf8b45; background: #ffdf9c12; border-radius: 20px; backdrop-filter: blur(18px); transition: background .25s, transform .25s; }
 .nav-card:hover { transform: translateY(-5px); background: #ffdf9c26; }
@@ -109,9 +106,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 @media(max-width: 800px) {
   .wrap { width: calc(100% - 40px); }
   .hero { min-height: auto; padding-top: 26px; }
-  .hero-copy { padding: 84px 0 42px; }
-  .hero-art { width: 80vw; right: -27%; top: -20px; opacity: .75; }
-  .hero::after { background: linear-gradient(90deg,#241a0cdd,#241a0c66 70%,transparent); }
+  .hero-stage { min-height: 390px; }
+  .hero-copy { padding: 48px 0; width: 56%; }
+  .hero-art { width: 86%; right: -20px; }
   .nav-card { padding: 17px; min-height: 132px; }
   .service { padding: 56px 0; }
   .service-head { grid-template-columns: 1fr; gap: 15px; }
@@ -120,10 +117,13 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   .wrap { width: calc(100% - 32px); }
   .hero-top .overline { font-size: 10px; letter-spacing: .07em; text-align: right; }
   .logo { width: 98px; }
-  .hero-copy { padding: 54px 0 32px; }
+  .hero-stage { display: flex; flex-direction: column; min-height: 0; align-items: stretch; }
+  .hero-copy { width: 100%; padding: 38px 0 8px; }
   .hero h1 { font-size: clamp(35px, 9.7vw, 51px); }
   .hero-copy p { font-size: 17px; margin-top: 18px; }
-  .hero-art { width: 100vw; top: 10px; right: -46%; opacity: .62; }
+  .hero-art { position: relative; inset: auto; width: calc(100% + 32px); margin: 0 -16px 10px; aspect-ratio: 1672 / 941; }
+  .hero-art img { object-fit: contain; }
+  .hero-art::after { background: linear-gradient(0deg, #291006 0%, transparent 16%, transparent 85%, #291006 100%); }
   .nav-grid { grid-template-columns: 1fr; gap: 9px; }
   .nav-card { min-height: 0; gap: 7px; padding: 14px 17px; }
   .nav-card strong { font-size: 19px; }
@@ -136,6 +136,30 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   .contact-actions { flex-direction: column; }
   .footer-line { align-items: flex-start; flex-direction: column; }
 }
+/* Service artwork sits in its own wide visual card. The text column is
+   opaque, and the image never covers the headings or tables. */
+.service-art .visual { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(260px, 35%) 1fr; align-items: center; gap: 0; padding: 0; min-height: 0; background: #301308; color: #fff4de; }
+.service-art .visual::before, .service-art .visual::after { display: none; }
+.service-art .visual .overline { color: #f8d290; }
+.art-copy { padding: 38px 0 38px 36px; position: relative; z-index: 1; }
+.art-copy .visual-content { margin-top: 24px; }
+.art-copy .visual-content p { color: #ead2ae; }
+.art-image { position: relative; min-width: 0; overflow: hidden; }
+.art-image img { width: 100%; height: auto; aspect-ratio: 1672 / 941; object-fit: contain; display: block; }
+.art-image::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #301308 0%, #30130800 23%); pointer-events: none; }
+.service-art .price-box { grid-column: auto; }
+.service-art .panel, .service-art .price-box { min-width: 0; }
+@media(max-width: 800px) {
+  .service-art .visual { grid-template-columns: 1fr; }
+  .art-copy { padding: 28px 28px 8px; }
+  .art-copy .visual-content { margin-top: 16px; }
+  .art-image::before { background: linear-gradient(180deg, #301308 0%, #30130800 15%); }
+}
+@media(max-width: 580px) {
+  .art-copy { padding: 24px 22px 5px; }
+  .service-art .visual { min-height: 0; }
+}
+
 @media(prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
@@ -143,17 +167,19 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 </head>
 <body>
 <header class="hero" id="top">
-  <div class="hero-art" aria-hidden="true">
-    <div class="orb orb-main"></div><div class="orb orb-ring"></div><div class="orb orb-small"></div><div class="orb orb-dot"></div>
-  </div>
   <div class="wrap">
     <div class="hero-top">
       <span class="logo" role="img" aria-label="Грелка"></span>
       <span class="overline">Коммерческое предложение</span>
     </div>
+    <div class="hero-stage">
     <div class="hero-copy">
       <h1>Лидогенерация и <span>автоматизация продаж</span> под ключ</h1>
       <p>Три инструмента для привлечения новых клиентов и обработки заинтересованной аудитории.</p>
+    </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="assets/hero-amber.webp" alt="" width="1672" height="941" fetchpriority="high">
+      </div>
     </div>
     <nav class="nav-grid" aria-label="Направления услуг">
       <a class="nav-card" href="#dir1"><span class="nav-card-top">01 <span aria-hidden="true">↗</span></span><strong>Перехваты контактов</strong><small>Для вашего отдела продаж</small></a>
@@ -169,11 +195,15 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         <div><div class="overline kicker">Направление 01</div><h2>Перехваты контактов</h2></div>
         <p>Получайте целевые контакты потенциальных клиентов, которые интересуются товарами и услугами в вашей нише.</p>
       </div>
-      <div class="service-grid">
+      <div class="service-grid service-art">
         <div class="visual">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="overline">BigData · Пересечения сайтов</span>
+          <div class="art-copy">
+            <span class="overline">BigData · Пересечения сайтов</span>
           <div class="visual-content"><h3>Новые возможности для вашего отдела продаж</h3><p>Контакты для самостоятельной работы вашей команды.</p></div>
+          </div>
+          <div class="art-image" aria-hidden="true">
+            <img src="assets/contacts-amber.webp" alt="" width="1672" height="941" loading="lazy" decoding="async">
+          </div>
         </div>
         <div class="panel">
           <h3>Как это работает</h3>
@@ -200,11 +230,15 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         <div><div class="overline kicker">Направление 02</div><h2>Перехваты + колл-центр</h2></div>
         <p>Привлекаем потенциальных клиентов и берём первичный обзвон на себя. Ваши менеджеры получают контакты заинтересованных покупателей.</p>
       </div>
-      <div class="service-grid">
-        <div class="visual call">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="overline">Живое общение с клиентами</span>
+      <div class="service-grid service-art">
+        <div class="visual">
+          <div class="art-copy">
+            <span class="overline">Живое общение с клиентами</span>
           <div class="visual-content"><h3>От первого контакта до заинтересованного клиента</h3><p>Освободите время менеджеров для переговоров и закрытия сделок.</p></div>
+          </div>
+          <div class="art-image" aria-hidden="true">
+            <img src="assets/call-amber.webp" alt="" width="1672" height="941" loading="lazy" decoding="async">
+          </div>
         </div>
         <div class="panel">
           <h3>Как это работает</h3>
