@@ -32,7 +32,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
    animated light and glass objects layered inside the same viewBox. */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: #291006; color: white; padding: 36px 0 42px; min-height: 100svh; display: flex; }
 .hero > .wrap { display: flex; flex-direction: column; min-height: 0; }
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; position: relative; z-index: 2; }
+.hero-top { display: flex; align-items: center; justify-content: flex-start; gap: 26px; position: relative; z-index: 2; }
 .logo { display: block; flex-shrink: 0; width: 124px; aspect-ratio: 1174 / 451; background: var(--brand-logo) center / contain no-repeat; }
 .overline { font-weight: 600; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; }
 .hero-top .overline { color: #f3deb3; text-shadow: 0 1px 8px #180500; }
@@ -118,6 +118,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 }
 @media(max-width: 580px) {
   .wrap { width: calc(100% - 32px); }
+  .hero-top { justify-content: space-between; gap: 12px; }
   .hero-top .overline { font-size: 10px; letter-spacing: .07em; text-align: right; }
   .logo { width: 98px; }
   .hero-stage { display: flex; flex-direction: column; min-height: 0; align-items: stretch; }
