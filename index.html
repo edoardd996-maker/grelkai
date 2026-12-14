@@ -28,22 +28,26 @@ h1,h2,h3,p { margin: 0; }
 h1,h2 { letter-spacing: -.045em; line-height: 1.06; }
 h3 { line-height: 1.25; letter-spacing: -.02em; }
 .wrap { width: min(1180px, calc(100% - 80px)); margin-inline: auto; }
-/* The monogram stays behind the heading on wide screens, with a separate
-   image row on narrow screens to keep the full sculpture visible. */
-.hero { position: relative; isolation: isolate; overflow: hidden; background: #291006; color: white; padding: 36px 0 42px; }
+/* Full-screen amber scene. The sculpture is fixed, with independently
+   animated light and glass objects layered inside the same viewBox. */
+.hero { position: relative; isolation: isolate; overflow: hidden; background: #291006; color: white; padding: 36px 0 42px; min-height: 100svh; display: flex; }
+.hero > .wrap { display: flex; flex-direction: column; min-height: 0; }
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; position: relative; z-index: 2; }
 .logo { display: block; flex-shrink: 0; width: 124px; aspect-ratio: 1174 / 451; background: var(--brand-logo) center / contain no-repeat; }
 .overline { font-weight: 600; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; }
-.hero-top .overline { color: #f3deb3; }
-.hero-stage { position: relative; display: flex; align-items: center; min-height: clamp(400px, 42vw, 530px); isolation: isolate; }
-.hero-copy { position: relative; z-index: 1; width: 53%; padding: 55px 0; }
-.hero h1 { font-size: clamp(43px, 5.15vw, 74px); font-weight: 750; text-wrap: balance; }
+.hero-top .overline { color: #f3deb3; text-shadow: 0 1px 8px #180500; }
+.hero-stage { display: flex; align-items: center; flex: 1; min-height: 350px; }
+.hero-copy { position: relative; z-index: 1; width: 52%; padding: 40px 0; }
+.hero h1 { font-size: clamp(43px, 5.15vw, 74px); font-weight: 750; text-wrap: balance; text-shadow: 0 3px 28px #17060085; }
 .hero h1 span { color: #ffdb87; }
 .hero-copy p { font-size: clamp(17px, 1.9vw, 22px); color: #f4e2c0; max-width: 510px; margin-top: 24px; }
-.hero-art { position: absolute; z-index: -1; inset: -20px -30px -14px auto; width: 83%; pointer-events: none; overflow: hidden; }
-.hero-art img { width: 100%; height: 100%; object-fit: contain; object-position: center right; animation: amber-breathe 12s ease-in-out infinite; }
-.hero-art::after { position: absolute; content: ""; inset: 0; background: linear-gradient(90deg, #291006 0%, #291006c9 13%, #29100600 46%), linear-gradient(0deg, #291006 0%, transparent 15%, transparent 90%, #291006 100%); }
-@keyframes amber-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.hero-art { position: absolute; z-index: -1; inset: 0; pointer-events: none; overflow: hidden; }
+.hero-art svg { width: 100%; height: 100%; display: block; }
+.hero-art::after { position: absolute; content: ""; inset: 0; background: linear-gradient(90deg, #200a06ae 0%, #200a0670 32%, #200a0600 63%), linear-gradient(0deg, #210900cf 0%, #21090055 17%, transparent 31%); }
+.hero .nav-grid { position: relative; z-index: 1; }
+.hero .nav-card { background: #29100680; backdrop-filter: blur(16px); }
+.hero .nav-card:hover { background: #6b360c96; }
+
 .nav-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
 .nav-card { display: flex; flex-direction: column; gap: 12px; min-height: 140px; padding: 22px; border: 1px solid #ffdf8b45; background: #ffdf9c12; border-radius: 20px; backdrop-filter: blur(18px); transition: background .25s, transform .25s; }
 .nav-card:hover { transform: translateY(-5px); background: #ffdf9c26; }
@@ -105,10 +109,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 .footer-line .logo { width: 90px; }
 @media(max-width: 800px) {
   .wrap { width: calc(100% - 40px); }
-  .hero { min-height: auto; padding-top: 26px; }
+  .hero { padding-top: 26px; }
   .hero-stage { min-height: 390px; }
   .hero-copy { padding: 48px 0; width: 56%; }
-  .hero-art { width: 86%; right: -20px; }
   .nav-card { padding: 17px; min-height: 132px; }
   .service { padding: 56px 0; }
   .service-head { grid-template-columns: 1fr; gap: 15px; }
@@ -121,8 +124,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   .hero-copy { width: 100%; padding: 38px 0 8px; }
   .hero h1 { font-size: clamp(35px, 9.7vw, 51px); }
   .hero-copy p { font-size: 17px; margin-top: 18px; }
-  .hero-art { position: relative; inset: auto; width: calc(100% + 32px); margin: 0 -16px 10px; aspect-ratio: 1672 / 941; }
-  .hero-art img { object-fit: contain; }
+  .hero-art { position: relative; inset: auto; z-index: 0; width: 143%; margin: -2px 0 12px -43%; aspect-ratio: 1672 / 941; }
   .hero-art::after { background: linear-gradient(0deg, #291006 0%, transparent 16%, transparent 85%, #291006 100%); }
   .nav-grid { grid-template-columns: 1fr; gap: 9px; }
   .nav-card { min-height: 0; gap: 7px; padding: 14px 17px; }
@@ -178,7 +180,89 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       <p>Три инструмента для привлечения новых клиентов и обработки заинтересованной аудитории.</p>
     </div>
       <div class="hero-art" aria-hidden="true">
-        <img src="assets/hero-amber.webp" alt="" width="1672" height="941" fetchpriority="high">
+        <svg id="amber-scene" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- The inner boundary leaves the sculpted glass rim undisturbed. -->
+            <clipPath id="letter-interior">
+              <path clip-rule="evenodd" d="M1334 246 C1272 211 1215 192 1157 192 C985 194 830 334 830 499 C830 663 972 793 1152 797 C1227 799 1293 778 1345 741 L1345 765 Q1348 794 1381 795 L1460 795 Q1490 793 1490 765 L1490 210 Q1489 186 1464 186 L1392 186 Q1354 186 1349 225 Z
+              M1159 302 C1268 302 1355 390 1355 496 C1355 605 1266 692 1159 692 C1050 692 965 607 965 497 C965 389 1051 302 1159 302 Z"/>
+            </clipPath>
+            <filter id="liquid-distort" filterUnits="userSpaceOnUse" x="805" y="160" width="720" height="680" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".012 .019" numOctaves="2" seed="7" result="flow">
+                <animate attributeName="baseFrequency" dur="16s" values=".012 .019;.019 .010;.010 .023;.012 .019" repeatCount="indefinite"/>
+              </feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="flow" scale="30" xChannelSelector="R" yChannelSelector="G">
+                <animate attributeName="scale" dur="11s" values="18;36;22;18" repeatCount="indefinite"/>
+              </feDisplacementMap>
+            </filter>
+            <radialGradient id="molten-glow">
+              <stop offset="0" stop-color="#fff0ad" stop-opacity=".86"/>
+              <stop offset=".28" stop-color="#ffc62c" stop-opacity=".70"/>
+              <stop offset=".62" stop-color="#f47700" stop-opacity=".32"/>
+              <stop offset="1" stop-color="#ec5100" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="ember-glow">
+              <stop offset="0" stop-color="#ffb11e" stop-opacity=".8"/>
+              <stop offset=".47" stop-color="#df4900" stop-opacity=".48"/>
+              <stop offset="1" stop-color="#db4200" stop-opacity="0"/>
+            </radialGradient>
+            <clipPath id="sphere-cutout"><circle cx="1464" cy="106" r="56"/></clipPath>
+            <symbol id="amber-sphere" viewBox="1407 49 114 114">
+              <image href="assets/hero-amber.webp" width="1672" height="941" clip-path="url(#sphere-cutout)"/>
+            </symbol>
+            <linearGradient id="ring-glass" x1="0%" y1="10%" x2="90%" y2="100%">
+              <stop offset="0" stop-color="#592307" stop-opacity=".5"/>
+              <stop offset=".22" stop-color="#b9590c"/>
+              <stop offset=".48" stop-color="#ffbc42"/>
+              <stop offset=".64" stop-color="#fff0a6"/>
+              <stop offset=".8" stop-color="#b24f0d"/>
+              <stop offset="1" stop-color="#8f3206" stop-opacity=".4"/>
+            </linearGradient>
+          </defs>
+          <image href="assets/hero-amber-4k.webp" width="1672" height="941" preserveAspectRatio="none"/>
+          <g clip-path="url(#letter-interior)">
+            <image href="assets/hero-amber-4k.webp" width="1672" height="941" preserveAspectRatio="none" filter="url(#liquid-distort)" opacity=".72"/>
+            <g style="mix-blend-mode:screen">
+              <ellipse rx="150" ry="108" fill="url(#molten-glow)">
+                <animateMotion dur="14s" repeatCount="indefinite" path="M1140 757 C978 746 869 622 897 480 C928 329 1052 247 1177 255 C1293 260 1433 282 1424 434 C1414 632 1347 761 1140 757" calcMode="paced"/>
+                <animate attributeName="ry" values="85;140;95;85" dur="7s" repeatCount="indefinite"/>
+              </ellipse>
+              <ellipse rx="118" ry="150" fill="url(#ember-glow)">
+                <animateMotion dur="19s" repeatCount="indefinite" path="M1422 675 C1450 516 1431 287 1397 238 C1285 183 1105 236 1031 278 C899 356 860 528 937 655 C1080 813 1316 789 1422 675" calcMode="paced"/>
+              </ellipse>
+              <ellipse rx="117" ry="66" fill="url(#molten-glow)" opacity=".72">
+                <animateMotion dur="9s" repeatCount="indefinite" path="M909 514 C902 360 1080 196 1240 264 C1080 210 925 350 909 514" calcMode="paced"/>
+              </ellipse>
+            </g>
+          </g>
+          <!-- A separate floating dot above the vertical stem. -->
+          <g>
+            <use href="#amber-sphere" x="1370" y="45" width="114" height="114"/>
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="6.8s" repeatCount="indefinite"/>
+          </g>
+          <g opacity=".88">
+            <ellipse cx="845" cy="-96" rx="260" ry="177" transform="rotate(-12 845 -96)" fill="none" stroke="url(#ring-glass)" stroke-width="27"/>
+            <ellipse cx="845" cy="-96" rx="260" ry="177" transform="rotate(-12 845 -96)" fill="none" stroke="#ffe6a080" stroke-width="2"/>
+            <animateTransform attributeName="transform" type="translate" values="-48 -20;52 40;-48 -20" dur="17s" repeatCount="indefinite"/>
+          </g>
+          <g opacity=".8">
+            <ellipse cx="1696" cy="791" rx="185" ry="245" transform="rotate(20 1696 791)" fill="none" stroke="url(#ring-glass)" stroke-width="22"/>
+            <ellipse cx="1696" cy="791" rx="185" ry="245" transform="rotate(20 1696 791)" fill="none" stroke="#ffe6a060" stroke-width="2"/>
+            <animateTransform attributeName="transform" type="translate" values="12 15;-28 -65;12 15" dur="14s" repeatCount="indefinite"/>
+          </g>
+          <g opacity=".92">
+            <use href="#amber-sphere" x="-22" y="-22" width="44" height="44"/>
+            <animateMotion dur="15s" repeatCount="indefinite" path="M755 763 C690 747 604 788 570 768 C618 739 704 747 755 763"/>
+          </g>
+          <g opacity=".86">
+            <use href="#amber-sphere" x="-15" y="-15" width="30" height="30"/>
+            <animateMotion dur="13s" repeatCount="indefinite" path="M812 222 C776 177 722 252 785 298 C835 277 841 248 812 222"/>
+          </g>
+          <g opacity=".8">
+            <use href="#amber-sphere" x="-10" y="-10" width="20" height="20"/>
+            <animateMotion dur="10s" repeatCount="indefinite" path="M1570 478 C1600 418 1545 377 1560 420 C1530 445 1540 471 1570 478"/>
+          </g>
+        </svg>
       </div>
     </div>
     <nav class="nav-grid" aria-label="Направления услуг">
@@ -202,7 +286,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
           <div class="visual-content"><h3>Новые возможности для вашего отдела продаж</h3><p>Контакты для самостоятельной работы вашей команды.</p></div>
           </div>
           <div class="art-image" aria-hidden="true">
-            <img src="assets/contacts-amber.webp" alt="" width="1672" height="941" loading="lazy" decoding="async">
+            <img src="assets/contacts-amber.webp" srcset="assets/contacts-amber.webp 1672w, assets/contacts-amber-4k.webp 3840w" sizes="(max-width: 800px) 100vw, 65vw" alt="" width="1672" height="941" loading="lazy" decoding="async">
           </div>
         </div>
         <div class="panel">
@@ -237,7 +321,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
           <div class="visual-content"><h3>От первого контакта до заинтересованного клиента</h3><p>Освободите время менеджеров для переговоров и закрытия сделок.</p></div>
           </div>
           <div class="art-image" aria-hidden="true">
-            <img src="assets/call-amber.webp" alt="" width="1672" height="941" loading="lazy" decoding="async">
+            <img src="assets/call-amber.webp" srcset="assets/call-amber.webp 1672w, assets/call-amber-4k.webp 3840w" sizes="(max-width: 800px) 100vw, 65vw" alt="" width="1672" height="941" loading="lazy" decoding="async">
           </div>
         </div>
         <div class="panel">
@@ -299,5 +383,27 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     <div class="footer-line"><span class="logo" role="img" aria-label="Грелка"></span><span>Агентство «Грелка» · Лидогенерация и автоматизация продаж под ключ</span></div>
   </div>
 </footer>
+<script>
+  (() => {
+    const scene = document.getElementById('amber-scene');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let inView = true;
+    const synchronize = () => {
+      if (reduceMotion.matches || document.hidden || !inView) scene.pauseAnimations();
+      else scene.unpauseAnimations();
+    };
+    if (typeof scene.pauseAnimations === 'function') {
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          inView = entry.isIntersecting;
+          synchronize();
+        }, { threshold: 0.01 }).observe(scene);
+      }
+      reduceMotion.addEventListener('change', synchronize);
+      document.addEventListener('visibilitychange', synchronize);
+      synchronize();
+    }
+  })();
+</script>
 </body>
 </html>
