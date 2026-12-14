@@ -572,13 +572,33 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     const correction=(initialMass-mass/active.length)*.12;
     for(const i of active)density[i]=saturate(density[i]+correction);
   }
+  // Passive microbubbles sample velocity without feeding back into the flow.
+  let airLoc;
+  const airData=new Float32Array(24);
+  const airSeeds=[[914,584,4.7,2],[1416,612,3.2,-1],[924,597,2.1,1.8],
+                  [1200,741,3.9,-4],[963,344,2.5,-7],[1436,451,4.4,-10]];
+  const air=airSeeds.map(([px,py,r,age])=>({px,py,r,age,x:px,y:py}));
+  function moveAir(dt){
+    air.forEach((b,j)=>{
+      b.age+=dt;
+      if(b.age>7){b.age=-6-j*.81;b.x=b.px;b.y=b.py;}
+      const u=(b.x-FX)*NX/FW-.5,v=(b.y-FY)*NY/FH-.5;
+      if(b.age>0){
+        b.x+=sample(vx,u,v,0)*FW/NX*dt;
+        b.y+=(sample(vy,u,v,0)*FH/NY-3.5-b.r)*dt;
+      }
+      const k=j*4;
+      airData[k]=b.x;airData[k+1]=b.y;airData[k+2]=b.r;
+      airData[k+3]=saturate(Math.min(b.age,7-b.age))*saturate((sample(dist,u,v,0)-1.5)/2);
+    });
+  }
   function encodeFluid(){
     filtered.fill(0);
     for(const i of active){
       const k=i*4;
       filtered[k]=density[i];filtered[k+1]=heat[i];filtered[k+2]=pigment[i];filtered[k+3]=1;
     }
-    for(let pass=0;pass<4;pass++){
+    for(let pass=0;pass<3;pass++){
       blurAxis(filtered,tmp,4);blurAxis(tmp,filtered,NX*4);
     }
     const scale=texels instanceof Float32Array?1:255;
@@ -601,6 +621,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     uniform sampler2D interior;
     uniform sampler2D fluid;
     uniform float seconds;
+    uniform vec4 air[6];
     uniform vec3 impact;
     const vec2 size=vec2(1672.,941.);
     const vec2 origin=vec2(800.,165.);
@@ -634,23 +655,39 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       vec2 slope=vec2(layer(field(p+x))-layer(field(p-x)),
                       layer(field(p+x.yx))-layer(field(p-x.yx)));
       float level=f.r-.485;
-      float wet=smoothstep(-.032,.032,level);
+      float wet=smoothstep(-.015,.015,level);
       float heat=.61*f.g+.39*f.b;
       float body=heat+.18*(f.r-.72);
-      vec3 wine=vec3(.255,.035,.005),amber=vec3(.86,.235,.012);
-      vec3 resin=mix(wine,amber,smoothstep(.15,.62,body));
-      resin=mix(resin,vec3(1.,.675,.134),smoothstep(.54,.87,body));
+      vec3 umber=vec3(.21,.086,.009),amber=vec3(.86,.442,.038);
+      vec3 resin=mix(umber,amber,smoothstep(.22,.62,body));
+      resin=mix(resin,vec3(1.,.806,.315),smoothstep(.59,.83,body));
       vec3 normal=normalize(vec3(-4.2*slope,1.));
       float key=max(0.,dot(normal,normalize(vec3(-.44,-.32,1.))));
       float bounce=max(0.,dot(normal,normalize(vec3(.32,.54,1.))));
-      float gleam=.42*pow(key,25.)+.33*pow(bounce,19.);
-      float fold=(f.g-.52)*10.+(f.b-.5)*5.;
-      float silk=exp(-fold*fold);
-      float edge=level*34.;
+      float gleam=.57*pow(key,58.)+.36*pow(bounce,36.);
+      // Narrow transmitted highlights follow the advected pigment folds.
+      float fold=(f.g-.52)*.63+(f.b-.5)*.37+.12*(f.r-.78);
+      float silk=exp(-440.*fold*fold);
+      float line=exp(-6700.*(fold-.034)*(fold-.034));
+      float edge=level*54.;
       float lip=exp(-edge*edge);
-      resin+=vec3(1.,.54,.105)*(gleam+.21*silk+.39*lip);
-      float reflection=smoothstep(.24,.83,dot(glass,vec3(.213,.715,.072)));
-      vec3 result=mix(glass,resin,cavity*wet*(.66+.22*f.a));
+      resin*=.92+.11*f.a-.19*exp(-1900.*(fold+.06)*(fold+.06));
+      resin+=vec3(1.,.70,.22)*(.28*silk+.23*line+.53*lip);
+      resin+=vec3(1.,.88,.59)*gleam;
+      for(int j=0;j<6;j++){
+        vec4 bubble=air[j];
+        vec2 q=(p-bubble.xy)/max(1.,bubble.z);
+        float rr=dot(q,q);
+        if(rr<1.45 && bubble.w>0.){
+          float rim=smoothstep(.37,.91,rr);
+          float glint=max(0.,1.-5.*length(q+vec2(.35,.47)));
+          vec3 bead=resin*(.91-.59*rim)+vec3(1.,.86,.52)*(glint+rim*max(0.,q.y+.22));
+          resin=mix(resin,bead,bubble.w*(1.-smoothstep(.78,1.35,rr)));
+        }
+      }
+      float reflection=smoothstep(.18,.72,dot(glass,vec3(.213,.715,.072)));
+      vec3 result=mix(glass,resin,cavity*wet*(.58+.28*f.a));
+      result+=max(glass-vec3(.34,.22,.11),vec3(0.))*reflection*.38*wet*cavity;
       result=mix(result,max(result,glass),reflection);
       gl_FragColor=vec4(result,1.);
     }`;
@@ -696,7 +733,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NX,NY,0,gl.RGBA,pixelType,texels);gl.uniform1i(gl.getUniformLocation(program,'fluid'),2);
-      timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
+      airLoc=gl.getUniformLocation(program,'air[0]');timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
       return true;
     } catch (err) {
       console.warn('Amber render fallback:',err.message); gl = null; program = null; return false;
@@ -815,6 +852,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       fluidAccumulator+=dt;let changed=false;let ticks=0;
       while(fluidAccumulator>=1/30&&ticks<2){fluidStep(1/30);fluidAccumulator-=1/30;ticks++;changed=true;}
       if(changed){encodeFluid();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fluidTexture);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NX,NY,gl.RGBA,pixelType,texels);scene.dataset.fluidSteps=String(Math.round(fluidClock*30));}
+      moveAir(ticks/30);gl.uniform4fv(airLoc,airData);
       gl.uniform1f(timeLoc,time); gl.uniform3f(impactLoc,impact[0],impact[1],impact[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       liquid.classList.add('ready');
