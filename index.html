@@ -211,6 +211,42 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 .contact-primary .contact-arrow { color:#6b450b; }
 .contact-button:hover .contact-arrow { transform:translate(3px,-3px); }
 @media(max-width:880px){.cta .contact-actions{grid-template-columns:1fr;gap:10px;max-width:520px}.contact-button{min-height:75px;padding:14px 16px}.contact-text strong{font-size:18px}}
+/* The mobile composition is one continuous backdrop, not a separate picture. */
+@media (max-width:700px) {
+  .hero { padding:22px 0 24px; min-height:100svh; background:radial-gradient(ellipse at 65% 52%,#542108 0%,#301006 47%,#210900 100%); }
+  .hero > .wrap { width:calc(100% - 32px); }
+  .hero-top { justify-content:space-between; gap:12px; }
+  .hero-top .overline { font-size:10px; letter-spacing:.08em; text-align:right; }
+  .hero-top .logo { width:99px; }
+  .hero-stage { position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; min-height:0; flex:1; padding-bottom:clamp(260px,66vw,365px); }
+  .hero-copy { position:relative; width:100%; padding:28px 0 6px; z-index:2; }
+  .hero h1 { font-size:clamp(31px,8.8vw,49px); line-height:1.06; text-wrap:balance; }
+  .hero-copy p { font-size:16px; line-height:1.45; margin-top:14px; max-width:460px; }
+  .hero-art { position:absolute; z-index:-1; inset:0 -16px -24px; width:auto; margin:0; aspect-ratio:auto; overflow:hidden; }
+  .hero-art .amber-stage { position:absolute; top:auto; bottom:0; right:-7%; width:175%; max-width:790px; height:auto; aspect-ratio:1672 / 941; }
+  .hero-art::after { background:linear-gradient(180deg,#210900 0%,#210900dd 24%,#21090066 37%,transparent 56%,transparent 82%,#210900 100%),linear-gradient(90deg,#21090040,transparent 42%); }
+  .amber-visual { mask-image:linear-gradient(90deg,transparent 0%,#000 4%,#000 97%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 12%,#000 89%,transparent 100%); }
+  .hero .nav-grid { display:grid; grid-template-columns:1fr; gap:8px; }
+  .hero .nav-card { min-height:0; padding:12px 15px; gap:4px; background:#2c0f08c7; border-color:#e2a95444; }
+  .hero .nav-card strong { font-size:18px; }
+  .hero .nav-card small { font-size:12px; }
+  .hero .nav-card-top { font-size:10px; }
+}
+@media (max-width:365px) {
+  .hero-copy { padding-top:23px; }
+  .hero h1 { font-size:30px; }
+  .hero-copy p { font-size:15px; }
+  .hero-stage { padding-bottom:240px; }
+}
+.cta { background:#210900; }
+.cta::before { display:none; }
+.footer-scene { position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; background:linear-gradient(90deg,#200905b3 0%,#21090040 70%),linear-gradient(180deg,#21090000 46%,#21090066 100%),url('assets/footer-amber-4k.webp') center 78% / cover no-repeat; }
+.footer-scene canvas { width:100%; height:100%; display:block; opacity:.82; }
+.cta > .wrap { position:relative; z-index:1; }
+.cta h2 { text-shadow:0 2px 22px #1f0706bb; }
+.cta .contact-button:not(.contact-primary) { background:#2b0f08ab; backdrop-filter:blur(10px); border-color:#e5b45b90; }
+.cta .contact-button:not(.contact-primary):hover { background:#6c330cbf; border-color:#ffdb8d; }
+@media(max-width:700px){.footer-scene{background-position:center,center,62% bottom}.footer-scene canvas{opacity:.58}}
 </style>
 </head>
 <body>
@@ -228,7 +264,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       <div class="hero-art" aria-hidden="true">
         <div class="amber-stage" id="amber-scene">
           <div class="amber-visual">
-            <img id="amber-source" src="assets/hero-amber-4k.webp" alt="" width="3840" height="2160" fetchpriority="high" decoding="async">
+            <img id="amber-source" src="assets/hero-fluid-4k.webp" alt="" width="3840" height="2160" fetchpriority="high" decoding="async">
             <canvas id="amber-liquid" aria-hidden="true"></canvas>
             <canvas id="amber-particles" aria-hidden="true"></canvas>
           </div>
@@ -365,6 +401,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   </section>
 </main>
 <footer class="cta" id="contact">
+  <div class="footer-scene" aria-hidden="true"><canvas id="footer-beads"></canvas></div>
   <div class="wrap">
     <h2>Готовы увеличить поток клиентов?</h2>
     <p>Подберём инструмент под вашу нишу и задачи отдела продаж.</p>
@@ -399,20 +436,39 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   if (!scene || !ctx) return;
   let gl, program, timeLoc, impactLoc, running = false, visible = true, raf = 0, last = 0, time = 0;
-  let impact = [1170, 460, -100], incoming = 0;
+  let impact = [1170, 460, -100], incoming = 0, dotHits = 0;
+  const logoDotAt = () => ({x:1427,y:100+5*Math.sin(time*.75),r:55,rotation:0,vy:3.75*Math.cos(time*.75)});
   const rand = (min,max) => min + Math.random() * (max-min);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 
-  // An image-space mask with a very smooth boundary, well inside the glass wall.
-  // The field displaces the original image by a weighted vector rather than
-  // superimposing another image. At the edge, displacement is exactly zero.
+  // The thin glass silhouette and its open central aperture are static.
+  // The two radial boundaries let the liquid texture circulate continuously
+  // without sampling the surrounding room or bending the outer silhouette.
   const mask = document.createElement('canvas');
   mask.width = W; mask.height = H;
   const m = mask.getContext('2d');
-  m.filter = 'blur(19px)';
-  m.fillStyle = 'white';
-  m.fill(new Path2D('M1338 258 C1280 222 1219 211 1157 211 C990 211 851 345 851 499 C851 654 980 773 1152 778 C1225 780 1296 756 1355 719 L1355 751 Q1358 776 1381 776 L1450 776 Q1474 774 1474 744 L1474 224 Q1473 205 1450 205 L1398 205 Q1372 205 1367 245 Z M1159 286 C1276 286 1369 378 1369 496 C1369 614 1277 709 1159 709 C1040 709 949 616 949 497 C949 378 1040 286 1159 286 Z'),'evenodd');
-
+  const center = [1159,494];
+  const outerPath = new Path2D('M1330 232 C1267 195 1212 170 1154 170 C969 170 806 315 806 494 C806 672 968 814 1152 814 C1226 814 1295 790 1330 757 L1330 772 Q1336 812 1382 812 L1462 812 Q1503 812 1503 773 L1503 212 Q1503 170 1464 170 L1382 170 Q1330 170 1329 224 Z');
+  const innerPath = new Path2D('M1158 319 C1254 319 1328 397 1328 494 C1328 590 1254 667 1158 667 C1063 667 989 589 989 494 C989 397 1063 319 1158 319 Z');
+  const interiorPath = new Path2D(outerPath); interiorPath.addPath(innerPath);
+  m.filter = 'blur(5px)'; m.fillStyle='white'; m.fill(interiorPath,'evenodd');
+  m.filter='none';
+  const LUT_N=1024, RAD_MAX=600;
+  const radii=new Uint8Array(LUT_N*4);
+  // Ray cast through the first connected liquid interval, so every source sample is inside the glass.
+  for(let i=0;i<LUT_N;i++){
+    const a=i/LUT_N*TAU-Math.PI, dx=Math.cos(a),dy=Math.sin(a);
+    let ri=0,ro=0; 
+    for(let r=0;r<=RAD_MAX;r+=4){
+      const x=center[0]+dx*r,y=center[1]+dy*r;
+      const inside=m.isPointInPath(outerPath,x,y)&&!m.isPointInPath(innerPath,x,y);
+      if(inside&&ri===0){ri=r;for(let k=r-3;k<r;k++)if(m.isPointInPath(outerPath,center[0]+dx*k,center[1]+dy*k)&&!m.isPointInPath(innerPath,center[0]+dx*k,center[1]+dy*k)){ri=k;break;}}
+      if(ri>0&&!inside){ro=r-4;for(let k=r-3;k<r;k++){if(m.isPointInPath(outerPath,center[0]+dx*k,center[1]+dy*k)&&!m.isPointInPath(innerPath,center[0]+dx*k,center[1]+dy*k))ro=k;else break;}break;}
+    }
+    if(!ro)ro=ri+100;
+    const a16=Math.round(ri/RAD_MAX*65535),b16=Math.round(ro/RAD_MAX*65535);
+    radii[i*4]=a16>>8;radii[i*4+1]=a16&255;radii[i*4+2]=b16>>8;radii[i*4+3]=b16&255;
+  }
   const vertex = `
     attribute vec2 position;
     varying vec2 uv;
@@ -425,52 +481,51 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     varying vec2 uv;
     uniform sampler2D original;
     uniform sampler2D interior;
+    uniform sampler2D radialBounds;
     uniform float seconds;
     uniform vec3 impact;
     const vec2 size = vec2(1672.,941.);
-    vec2 swirl(vec2 p, vec2 c, float radius, float strength) {
-      vec2 d = p-c;
-      float d2 = dot(d,d)/(radius*radius);
-      return vec2(-d.y,d.x) * exp(-d2*1.45) * strength;
+    const vec2 c = vec2(1159.,494.);
+    const float PI = 3.14159265359;
+    const float TAU = 6.28318530718;
+    vec2 bounds(float a) {
+      float u=fract((a+PI)/TAU);
+      vec4 v=texture2D(radialBounds,vec2(u+.5/1024.,.5));
+      return vec2(dot(v.rg,vec2(65280.,255.)),dot(v.ba,vec2(65280.,255.)))*600./65535.;
     }
     void main() {
-      vec2 p = uv * size;
-      float mask = texture2D(interior,uv).a;
-      if(mask < .003) { gl_FragColor = texture2D(original,uv); return; }
-      float t = seconds;
-      vec2 c = vec2(1159.,497.);
-      vec2 d = p-c;
-      float angle = atan(d.y,d.x);
-      float r = length(d);
-      // Broad travelling shear and circulation in the annulus. Two coherent
-      // streams move at different rates, folding the same gold texture.
-      float phase = 1.02*t;
-      float theta = .145*sin(2.*angle - phase + r*.019)
-                    + .065*sin(4.*angle + phase*.64 - r*.012)
-                    + .040*sin(angle + phase*.36);
-      float st = sin(theta), ct = cos(theta);
-      vec2 tangential = vec2(ct*d.x-st*d.y,st*d.x+ct*d.y)-d;
-      vec2 radial = normalize(d+vec2(.01)) * (12.*sin(3.*angle - phase*.85 + r*.014) + 7.*sin(5.*angle + phase*.54));
-      vec2 q = p;
-      vec2 vort = swirl(q,vec2(1040.+36.*sin(t*.38),280.+28.*cos(t*.44)),155.,.34*sin(t*.74+1.1));
-      vort += swirl(q,vec2(1000.+32.*cos(t*.43),663.+25.*sin(t*.46)),180.,.48*sin(t*.66-1.5));
-      vort += swirl(q,vec2(1315.+30.*sin(t*.39),720.+22.*cos(t*.36)),155.,.4*sin(t*.73+.3));
-      float stem = smoothstep(1300.,1406.,p.x);
-      vec2 vertical = vec2(14.*sin(p.y*.015-t*.78)+7.*sin(p.y*.033+t*.43),36.*sin(p.y*.010-t*.91)+14.*sin(p.y*.021+t*.5));
-      vec2 flow = mix(tangential+radial+vort, vertical+vort*.6, stem);
-      // A brief, local deformation after a bead touches the glass.
-      float age = max(0.,t-impact.z);
-      vec2 hit = p-impact.xy;
-      float dist = length(hit);
-      float wave = sin(dist*.045-age*5.) * exp(-dist*.009-age*1.4);
-      flow += normalize(hit+vec2(.01)) * 8. * wave;
-      // Edge protection: no duplicated highlights or hard seams. All samples
-      // come from the original 4K image through a continuous displacement.
-      float edge = smoothstep(.04,.97,mask);
-      vec2 delta = flow*edge;
-      float limiter = 51./max(51.,length(delta));
-      vec2 sampleUV = (p+delta*limiter)/size;
-      gl_FragColor = vec4(texture2D(original,sampleUV).rgb,1.);
+      vec2 p=uv*size;
+      float mask=texture2D(interior,uv).a;
+      vec3 base=texture2D(original,uv).rgb;
+      if(mask<.025){gl_FragColor=vec4(base,1.);return;}
+      vec2 d=p-c;
+      float a=atan(d.y,d.x),r=length(d);
+      vec2 range=bounds(a);
+      float span=max(20.,range.y-range.x);
+      float rho=clamp((r-range.x)/span,0.,1.);
+      float t=seconds;
+      // A unidirectional turn and slower travelling shear. This continuously
+      // transports the original amber bands around the ring, rather than wobbling.
+      float turn=a-.26*t;
+      turn+=.055*sin(3.*a-t*.65+rho*4.)+.035*sin(5.*a+t*.43);
+      float shear=.065*sin(2.*a-t*.84+rho*5.)*sin(PI*rho);
+      float rr=clamp(rho+shear,.025,.975);
+      vec2 newRange=bounds(turn);
+      float newR=mix(newRange.x+6.,newRange.y-6.,rr);
+      vec2 newP=c+vec2(cos(turn),sin(turn))*newR;
+      // The right-hand stem is connected to the ring; its far side gets
+      // a gently circulating vertical flow instead of stretching the polar map.
+      vec2 stemDelta=vec2(11.*sin(p.y*.013-t*.74),21.*sin(p.y*.010-t*.9)+8.*sin(p.y*.023-t*.55));
+      float farStem=smoothstep(range.y-8.,range.y+35.,r)*smoothstep(1320.,1370.,p.x);
+      float fixedWall=smoothstep(.42,.98,mask);
+      float edge=smoothstep(1.,10.,r-range.x)*smoothstep(1.,10.,range.y-r);
+      float energy=exp(-max(0.,t-impact.z)*1.5)*exp(-length(p-impact.xy)*.012);
+      vec2 ripple=normalize(p-impact.xy+vec2(.001))*sin(length(p-impact.xy)*.06-(t-impact.z)*4.)*4.*energy;
+      vec3 flow=texture2D(original,(newP+ripple*edge)/size).rgb;
+      vec3 stem=texture2D(original,(p+stemDelta*fixedWall+ripple*fixedWall)/size).rgb;
+      vec3 moving=mix(flow,stem,farStem);
+      float blend=fixedWall*max(edge,farStem*.95);
+      gl_FragColor=vec4(mix(base,moving,blend*.96),1.);
     }`;
   function buildGL() {
     try {
@@ -505,6 +560,11 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
         gl.uniform1i(gl.getUniformLocation(program,name),unit);
       };
       tex(0,source,'original'); tex(1,mask,'interior');
+      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,LUT_N,1,0,gl.RGBA,gl.UNSIGNED_BYTE,radii);
+      gl.uniform1i(gl.getUniformLocation(program,'radialBounds'),2);
       timeLoc = gl.getUniformLocation(program,'seconds'); impactLoc = gl.getUniformLocation(program,'impact');
       return true;
     } catch (err) {
@@ -524,7 +584,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   }
   // Seven beads with individual weight, velocity and gently changing trajectories.
   const beads = [
-    [440,142,29,53,18], [700,355,19,47,12], [1100,76,17,11,36],
+    [440,142,29,53,18], [700,355,19,47,12], [1290,95,17,52,2],
     [1560,322,24,-41,14], [1570,708,13,-40,-15], [655,765,25,47,-13],
     [305,650,14,39,-24], [1215,874,20,8,-35]
   ].map((b,i)=>({x:b[0],y:b[1],r:b[2],vx:b[3],vy:b[4],rotation:rand(0,TAU),spin:rand(-.22,.22),phase:rand(0,TAU),turn:rand(3,9),i}));
@@ -542,13 +602,28 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       impact = [b.x-nx*b.r,b.y-ny*b.r,time]; incoming++; scene.dataset.collisions=String(incoming);
     }
   }
+  function collideDot(b) {
+    const dot=logoDotAt(), dx=b.x-dot.x,dy=b.y-dot.y,dist=Math.hypot(dx,dy)||.001;
+    const min=b.r+dot.r;
+    if(dist>=min)return;
+    const nx=dx/dist,ny=dy/dist;
+    b.x=dot.x+nx*(min+.8);b.y=dot.y+ny*(min+.8);
+    const rel=b.vx*nx+(b.vy-dot.vy)*ny;
+    if(rel<0){
+      b.vx-=1.93*rel*nx;b.vy-=1.93*rel*ny;
+      b.spin=clamp(b.spin+rel*.007,-.65,.65);
+      dotHits++;scene.dataset.dotCollisions=String(dotHits);
+    }
+  }
   function simulate(dt) {
     for(const b of beads) {
       b.turn -= dt;
       if(b.turn<0) {
         // Alternate wandering and a soft course toward the sculpture.
         const toward = Math.random() < .72;
-        const a = toward ? Math.atan2(490-b.y,1150-b.x)+rand(-.5,.5) : rand(0,TAU);
+        const targetDot=logoDotAt();
+        const aimDot=toward&&Math.random()<.27;
+        const a = toward ? Math.atan2((aimDot?targetDot.y:490)-b.y,(aimDot?targetDot.x:1150)-b.x)+rand(-.45,.45) : rand(0,TAU);
         const speed=rand(34,67);
         b.vx=b.vx*.4+Math.cos(a)*speed*.6;
         b.vy=b.vy*.4+Math.sin(a)*speed*.6;
@@ -563,7 +638,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       const x0=b.r+12,x1=W-b.r-12,y0=b.r+12,y1=H-b.r-16;
       if(b.x<x0){b.x=x0;b.vx=Math.abs(b.vx);} if(b.x>x1){b.x=x1;b.vx=-Math.abs(b.vx);}
       if(b.y<y0){b.y=y0;b.vy=Math.abs(b.vy);} if(b.y>y1){b.y=y1;b.vy=-Math.abs(b.vy);}
-      collideLetter(b);
+      collideLetter(b);collideDot(b);
     }
     for(let i=0;i<beads.length;i++) for(let j=i+1;j<beads.length;j++){
       const a=beads[i],b=beads[j],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||.001;
@@ -574,7 +649,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       a.x-=nx*overlap*ia/sum;a.y-=ny*overlap*ia/sum;b.x+=nx*overlap*ib/sum;b.y+=ny*overlap*ib/sum;
       const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
       if(rel<0){const impulse=-1.88*rel/sum;a.vx-=impulse*ia*nx;a.vy-=impulse*ia*ny;b.vx+=impulse*ib*nx;b.vy+=impulse*ib*ny;}
-      collideLetter(a);collideLetter(b);
+      collideLetter(a);collideLetter(b);collideDot(a);collideDot(b);
     }
   }
   function resize() {
@@ -592,7 +667,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     ctx.clearRect(0,0,W,H);
     if (!beadSource.complete || !beadSource.naturalWidth) return;
     const sx=beadSource.naturalWidth/W,sy=beadSource.naturalHeight/H;
-    const logoDot = {x:1427,y:100+5*Math.sin(time*.75),r:55,rotation:0};
+    const logoDot = logoDotAt();
     for(const b of [logoDot,...beads]) {
       ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.rotation);
       ctx.beginPath();ctx.arc(0,0,b.r,0,TAU);ctx.clip();
@@ -620,7 +695,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   }
   function init() {
     if(scene.dataset.initialized)return;
-    scene.dataset.initialized='true'; scene.dataset.collisions='0';
+    scene.dataset.initialized='true'; scene.dataset.collisions='0'; scene.dataset.dotCollisions='0';
     const ok=buildGL();
     scene.dataset.renderer=ok?'webgl':'static-fallback';
     resize();
@@ -653,6 +728,56 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     standard.hidden = false;
     next.focus({preventScroll:true});
   });
+})();
+</script>
+<script>
+(() => {
+  const canvas=document.getElementById('footer-beads');
+  const footer=document.getElementById('contact');
+  if(!canvas||!footer)return;
+  const ctx=canvas.getContext('2d',{alpha:true}); if(!ctx)return;
+  const photo=new Image();photo.src='assets/hero-amber.webp';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let w=1,h=1,dpr=1,time=0,last=0,raf=0,running=false,visible=false,beads=[];
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  function resize(){
+    const rect=canvas.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);dpr=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    const n=w<700?6:10;
+    beads=Array.from({length:n},(_,i)=>({x:w*(.1+.8*(i+.5)/n),y:rand(h*.12,h*.82),r:rand(10,w<700?21:32),vx:rand(-20,20),vy:rand(-14,14),a:rand(0,Math.PI*2),spin:rand(-.15,.15),phase:rand(0,6.28)}));
+    draw();
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    if(!photo.complete||!photo.naturalWidth)return;
+    const sx=photo.naturalWidth/1672,sy=photo.naturalHeight/941;
+    for(const b of beads){
+      ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.clip();
+      ctx.drawImage(photo,1409*sx,51*sy,110*sx,110*sy,-b.r,-b.r,b.r*2,b.r*2);ctx.restore();
+    }
+  }
+  function tick(now){
+    if(!running)return;
+    const dt=last?Math.min((now-last)/1000,.05):0;last=now;time+=dt;
+    for(const b of beads){
+      b.vx+=Math.sin(time*.4+b.phase)*2.5*dt;b.vy+=Math.cos(time*.32+b.phase)*2.5*dt;
+      const speed=Math.hypot(b.vx,b.vy)||1,lim=Math.min(32,Math.max(speed,10));b.vx*=lim/speed;b.vy*=lim/speed;
+      b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.spin*dt;
+      if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)}if(b.x>w-b.r){b.x=w-b.r;b.vx=-Math.abs(b.vx)}
+      if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)}if(b.y>h-b.r){b.y=h-b.r;b.vy=-Math.abs(b.vy)}
+    }
+    draw();raf=requestAnimationFrame(tick);
+  }
+  function sync(){
+    const should=visible&&!document.hidden&&!reduce.matches;
+    if(should&&!running){running=true;last=0;raf=requestAnimationFrame(tick)}
+    else if(!should&&running){running=false;cancelAnimationFrame(raf);last=0;draw()}
+  }
+  new ResizeObserver(resize).observe(footer);
+  new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()},{threshold:.01}).observe(footer);
+  document.addEventListener('visibilitychange',sync);reduce.addEventListener('change',sync);
+  photo.addEventListener('load',draw,{once:true});resize();
 })();
 </script>
 </body>
