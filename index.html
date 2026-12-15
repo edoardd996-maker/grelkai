@@ -156,7 +156,9 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
 .art-copy .visual-content p { color: #ead2ae; }
 .art-image { position: relative; min-width: 0; overflow: hidden; }
 .art-image img { width: 100%; height: auto; aspect-ratio: 1672 / 941; object-fit: contain; display: block; }
-.art-image::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #301308 0%, #30130800 23%); pointer-events: none; }
+.art-image .art-motion {position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;pointer-events:none;}
+.art-image .art-motion.ready {opacity:1;}
+.art-image::before { z-index:1; content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #301308 0%, #30130800 23%); pointer-events: none; }
 .service-art .price-box { grid-column: auto; }
 .service-art .panel, .service-art .price-box { min-width: 0; }
 @media(max-width: 800px) {
@@ -291,7 +293,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
             <span class="overline">BigData · Пересечения сайтов</span>
           <div class="visual-content"><h3>Новые возможности для вашего отдела продаж</h3><p>Контакты для самостоятельной работы вашей команды.</p></div>
           </div>
-          <div class="art-image" aria-hidden="true">
+          <div class="art-image" data-art="contacts" aria-hidden="true">
             <img src="assets/contacts-amber.webp" srcset="assets/contacts-amber.webp 1672w, assets/contacts-amber-4k.webp 3840w" sizes="(max-width: 800px) 100vw, 65vw" alt="" width="1672" height="941" loading="lazy" decoding="async">
           </div>
         </div>
@@ -344,7 +346,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
             <span class="overline">Живое общение с клиентами</span>
           <div class="visual-content"><h3>От первого контакта до заинтересованного клиента</h3><p>Освободите время менеджеров для переговоров и закрытия сделок.</p></div>
           </div>
-          <div class="art-image" aria-hidden="true">
+          <div class="art-image" data-art="call" aria-hidden="true">
             <img src="assets/call-amber.webp" srcset="assets/call-amber.webp 1672w, assets/call-amber-4k.webp 3840w" sizes="(max-width: 800px) 100vw, 65vw" alt="" width="1672" height="941" loading="lazy" decoding="async">
           </div>
         </div>
@@ -379,7 +381,7 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
             <span class="overline">Ваш сайт · Ваша аудитория</span>
             <div class="visual-content"><h3>Больше возможностей из текущего трафика</h3><p>Помогаем работать с посетителями, проявившими интерес к вашему предложению.</p></div>
           </div>
-          <div class="art-image" aria-hidden="true">
+          <div class="art-image" data-art="pixel" aria-hidden="true">
             <img src="assets/pixel-amber.webp" srcset="assets/pixel-amber.webp 1672w, assets/pixel-amber-4k.webp 3840w" sizes="(max-width: 800px) 100vw, 65vw" alt="" width="1672" height="941" loading="lazy" decoding="async">
           </div>
         </div>
@@ -987,5 +989,152 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
   photo.addEventListener('load',draw,{once:true});resize();
 })();
 </script>
+
+<script>
+(() => {
+  const W=1672,H=941,TAU=2*Math.PI;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const NS='http://www.w3.org/2000/svg';
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const makePath=d=>{
+    const node=document.createElementNS(NS,'path');node.setAttribute('d',d);
+    const len=node.getTotalLength(),samples=512,points=[];
+    for(let i=0;i<=samples;i++){const p=node.getPointAtLength(len*i/samples);points.push([p.x,p.y]);}
+    return u=>{const n=clamp(u,0,1)*samples,k=Math.min(samples-1,Math.floor(n)),f=n-k;return [points[k][0]+(points[k+1][0]-points[k][0])*f,points[k][1]+(points[k+1][1]-points[k][1])*f];};
+  };
+  const tracks={
+    contacts:[
+      makePath('M780 404 C795 230 1095 98 1329 128 C1480 142 1631 207 1627 309 C1624 475 1353 649 1116 685 C877 724 614 669 614 559 C614 493 678 434 780 404 Z'),
+      makePath('M1432 378 C1558 410 1601 456 1599 509 C1595 608 1432 666 1235 687 C1017 711 814 682 706 630 C605 582 593 525 654 478 C705 438 811 405 905 383 C1090 341 1335 344 1432 378 Z')
+    ],
+    call:[
+      makePath('M888 239 C1095 41 1384 -43 1516 75 C1689 223 1589 469 1432 630 C1297 767 1083 839 899 809 C774 789 707 719 736 618 C755 554 823 506 898 487'),
+      makePath('M953 251 C1094 114 1325 53 1453 182 C1482 212 1492 256 1496 307'),
+      makePath('M1448 488 C1383 625 1220 741 1076 745 C935 750 822 699 811 616 C805 560 837 518 894 492'),
+      makePath('M1280 655 C1200 700 1090 709 1010 674 C941 643 874 588 869 547 C865 522 878 502 895 488'),
+      makePath('M592 420 C709 438 820 448 900 454 C949 458 979 459 1002 460')
+    ],
+    pixel:[
+      makePath('M865 459 C1062 478 1131 403 1178 318 C1214 255 1241 221 1301 205'),
+      makePath('M865 468 C1036 492 1125 424 1192 385 C1262 348 1317 351 1372 363'),
+      makePath('M865 477 C1025 469 1054 536 1132 573 C1159 586 1183 592 1202 593')
+    ]
+  };
+  function light(ctx,x,y,r,a){
+    if(a<.01)return;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba(255,244,204,'+(.78*a)+')');g.addColorStop(.17,'rgba(255,186,71,'+(.6*a)+')');
+    g.addColorStop(.52,'rgba(255,115,12,'+(.17*a)+')');g.addColorStop(1,'rgba(255,100,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
+  }
+  function pulse(ctx,path,u,strength=1){
+    if(u<0||u>1)return;
+    const envelope=Math.sin(Math.PI*u)**.38*strength;
+    ctx.save();ctx.globalCompositeOperation='screen';ctx.lineCap='round';ctx.lineJoin='round';
+    const n=15,span=.095;
+    for(let j=0;j<n;j++){
+      const a=Math.max(0,u-span*(1-j/n)),b=Math.max(0,u-span*(1-(j+1)/n));
+      if(b<=a)continue;
+      const p=path(a),q=path(b),f=(j+1)/n;
+      ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);
+      ctx.strokeStyle='rgba(255,144,30,'+(.19*f*envelope)+')';ctx.lineWidth=15;ctx.stroke();
+      ctx.strokeStyle='rgba(255,224,151,'+(.77*f*envelope)+')';ctx.lineWidth=3.8+f*2;ctx.stroke();
+    }
+    const p=path(u);light(ctx,p[0],p[1],23,envelope*.88);ctx.restore();
+  }
+  function timed(t,period,delay,duration){return ((t+delay)%period)/duration;}
+  function sprite(img,crop,outline){
+    const [x,y,w,h]=crop,scale=Math.min(img.naturalWidth/W,2.3);
+    const c=document.createElement('canvas');c.width=Math.ceil(w*scale);c.height=Math.ceil(h*scale);
+    const ctx=c.getContext('2d');ctx.setTransform(scale,0,0,scale,-x*scale,-y*scale);
+    ctx.clip(new Path2D(outline));ctx.drawImage(img,0,0,W,H);return {canvas:c,w,h};
+  }
+  const iconSpecs=[
+    [[1310,28,250,241],'M1389 34 C1427 32 1496 51 1518 63 C1540 74 1558 91 1554 121 L1527 221 C1522 250 1495 266 1465 262 L1351 241 C1324 236 1309 214 1316 184 L1345 73 C1351 48 1369 35 1389 34 Z'],
+    [[648,298,220,208],'M659 339 C670 316 694 307 723 306 L788 303 C823 302 843 323 849 353 L859 419 C869 454 846 484 815 492 L739 501 C705 507 682 492 674 463 L652 376 C649 361 651 347 659 339 Z'],
+    [[1406,575,180,170],'M1466 578 L1537 591 C1564 595 1581 616 1576 643 L1558 704 C1553 730 1534 742 1513 738 L1441 726 C1417 721 1406 702 1412 678 L1427 609 C1433 588 1447 576 1466 578 Z']
+  ];
+  function frameContacts(ctx,img,plate,sprites,t){
+    ctx.drawImage(plate,0,0,W,H);
+    const positions=sprites.map((sp,i)=>{
+      const phase=((t/(25+i*3)+[.25,.66,.89][i])%1);
+      const p=tracks.contacts[i%2](phase);
+      const front=p[1]>449,scale=((front?.84:.63)+.10*Math.sin(phase*TAU+.4))*(1-.24*Math.max(0,(p[0]-1480)/150));
+      return {sp,p,scale,front,angle:.11*Math.sin(phase*TAU+i)};
+    });
+    function drawIcon(v){
+      const {sp,p,scale,angle}=v;
+      ctx.save();ctx.translate(...p);ctx.rotate(angle);ctx.scale(scale,scale);
+      ctx.drawImage(sp.canvas,-sp.w/2,-sp.h/2,sp.w,sp.h);ctx.restore();
+    }
+    positions.filter(v=>!v.front).forEach(drawIcon);
+    // The central tile occludes the satellites as they pass behind.
+    ctx.save();ctx.clip(new Path2D('M1043 209 C1093 210 1285 228 1336 256 C1408 280 1443 345 1431 413 L1378 643 C1360 731 1328 766 1262 771 L992 739 C891 724 836 672 858 603 L910 352 C932 262 970 219 1043 209 Z'));ctx.drawImage(plate,0,0,W,H);ctx.restore();
+    positions.filter(v=>v.front).forEach(drawIcon);
+    pulse(ctx,tracks.contacts[1],timed(t,7,1,5),.24);
+  }
+  const receiver=document.createElement('canvas');receiver.width=receiver.height=840;
+  const rc=receiver.getContext('2d');
+  function callFrame(ctx,t,img){
+    // A restrained swing inside the glass sphere; the sphere rim stays stationary.
+    if(rc){
+      rc.setTransform(2,0,0,2,420,420);rc.clearRect(-210,-210,420,420);
+      rc.save();rc.rotate(.027*Math.sin(t*TAU/6));rc.drawImage(img,-1105,-455,W,H);rc.restore();
+      rc.globalCompositeOperation='destination-in';
+      const fade=rc.createRadialGradient(0,0,154,0,0,202);fade.addColorStop(0,'#fff');fade.addColorStop(1,'#ffffff00');
+      rc.fillStyle=fade;rc.fillRect(-210,-210,420,420);rc.globalCompositeOperation='source-over';
+      ctx.drawImage(receiver,895,245,420,420);
+    }
+    const paths=tracks.call;
+    // Light packets travel along the existing glass curves toward the receiver.
+    paths.forEach((p,i)=>pulse(ctx,p,timed(t,7.8,i*1.14,5.4),i===4?.70:.78));
+    const wave=Math.pow(Math.max(0,Math.sin((t+1)*TAU/4.4)),7);
+    ctx.save();ctx.globalCompositeOperation='screen';light(ctx,1120,453,85,wave*.29);ctx.restore();
+  }
+  function pixelFrame(ctx,t){
+    tracks.pixel.forEach((p,i)=>{
+      const u=timed(t,4.7,.16*i,2.1);
+      pulse(ctx,p,u,1);
+      const a=Math.exp(-Math.pow((u-1)/.16,2));
+      const tip=[[1364,181],[1471,358],[1334,622]][i];
+      ctx.save();ctx.globalCompositeOperation='screen';light(ctx,...tip,60,a*.65);ctx.restore();
+    });
+    const p=(t%4.7)/2.1;
+    ctx.save();ctx.globalCompositeOperation='screen';
+    light(ctx,865,463,60,Math.pow(Math.max(0,1-p),2)*.8);
+    for(let j=0;j<2;j++){
+      const q=((p+j*.31)%1),r=34+90*q;
+      ctx.strokeStyle='rgba(255,189,80,'+(.38*Math.sin(Math.PI*q)*Math.max(0,1-p*.55))+')';
+      ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(865,462,r*.89,r,0,0,TAU);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  document.querySelectorAll('.art-image[data-art]').forEach(box=>{
+    const type=box.dataset.art,img=box.querySelector('img');
+    const canvas=document.createElement('canvas');canvas.className='art-motion';canvas.setAttribute('aria-hidden','true');box.appendChild(canvas);
+    const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
+    let running=false,visible=false,raf=0,last=0,t=0,ready=false,plate=null,sprites=null;
+    function resize(){const r=box.getBoundingClientRect(),dpr=Math.min(Math.max(devicePixelRatio||1,1.25),2.5,3840/Math.max(1,r.width));const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}ctx.setTransform(w/W,0,0,h/H,0,0);}
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      if(type==='contacts'){if(!plate||!sprites)return;frameContacts(ctx,img,plate,sprites,t);}
+      else if(type==='call'){callFrame(ctx,t,img);}
+      else pixelFrame(ctx,t);
+      canvas.classList.add('ready');box.dataset.animation='running';box.dataset.motionFrame=String(Math.round(t*60));
+    }
+    function tick(now){if(!running)return;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;t+=dt;draw();raf=requestAnimationFrame(tick);}
+    function sync(){const should=ready&&visible&&!document.hidden&&!reduced.matches;if(should&&!running){running=true;last=0;raf=requestAnimationFrame(tick);}else if(!should&&running){running=false;cancelAnimationFrame(raf);box.dataset.animation='paused';}if(reduced.matches)canvas.classList.remove('ready');}
+    function init(){if(ready||!img.naturalWidth)return;
+      if(type==='contacts'){plate=new Image();plate.src='assets/contacts-orbit-plate.webp';plate.onload=()=>{sprites=iconSpecs.map(([crop,outline])=>sprite(img,crop,outline));ready=true;resize();sync();};}
+      else {ready=true;resize();sync();}
+    }
+    new ResizeObserver(()=>{resize();if(ready&&!running&&!reduced.matches&&visible)draw();}).observe(box);
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{rootMargin:'80px',threshold:.01}).observe(box);
+    document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);
+    if(img.complete&&img.naturalWidth)init();else img.addEventListener('load',init,{once:true});
+  });
+})();
+</script>
+
 </body>
 </html>
