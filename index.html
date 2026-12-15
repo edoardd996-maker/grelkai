@@ -338,6 +338,66 @@ main { background:#f4dfb7; }
   .service .price-table th,.service .price-table td { padding-left:8px;padding-right:8px; }
 }
 
+
+/* Continuous warm panorama across the three service sections. */
+.hero::after {
+  content:""; position:absolute; z-index:0; pointer-events:none;
+  inset:auto 0 0; height:52px;
+  background:linear-gradient(180deg,transparent,#210900);
+}
+main {
+  position:relative; isolation:isolate; overflow:hidden;
+  --scene-fade:clamp(108px,11vw,168px);
+  padding-block:var(--scene-fade);
+  background:
+    linear-gradient(180deg,#210900 0%,#4a1e09 19%,#955625 42%,#d4a065 68%,#f6e5c400 100%) top / 100% var(--scene-fade) no-repeat,
+    linear-gradient(0deg,#210900 0%,#4a1e09 19%,#975824 42%,#d5a36c 68%,#f6e1b900 100%) bottom / 100% var(--scene-fade) no-repeat,
+    radial-gradient(ellipse 85% 19% at 1% 12%,#fff6e1 0%,#fff4dc00 100%),
+    radial-gradient(ellipse 89% 28% at 100% 33%,#d4a05d70 0%,#d4a05d00 100%),
+    radial-gradient(ellipse 85% 25% at 100% 49%,#fff3d6 0%,#fff3d600 100%),
+    radial-gradient(ellipse 80% 25% at 0% 66%,#c68b425e 0%,#c68b4200 100%),
+    radial-gradient(ellipse 90% 19% at 10% 85%,#fff3db 0%,#fff3db00 100%),
+    linear-gradient(180deg,#f8e7c5 0%,#f5dfb9 19%,#ebc68f 33%,#f8e6c4 49%,#edca93 66%,#f5dfb8 84%,#eac68e 100%);
+}
+#dir1,#dir2,#dir3 { background:transparent; }
+.service { overflow:visible; }
+.service::before { display:none; }
+.service:first-of-type { padding-top:30px; }
+.service:last-of-type { padding-bottom:30px; }
+.service-light-trails {
+  position:absolute; z-index:0; pointer-events:none;
+  inset:0; width:100%; height:100%; overflow:visible;
+  mask-image:linear-gradient(180deg,transparent 0%,#000 3.5%,#000 96.5%,transparent 100%);
+}
+.service-light-trails .trail-shadow { stroke:#a76c2a; opacity:.26; stroke-width:1.15; }
+.service-light-trails .trail-glass { stroke:#fffaee; opacity:.78; stroke-width:1.6; }
+.service-light-trails .trail-pulse {
+  stroke:#fffdef; stroke-width:2.4; stroke-linecap:round;
+  stroke-dasharray:22 978; stroke-dashoffset:0; opacity:.88;
+  animation:service-trail-flow 26s linear infinite;
+}
+.service-light-trails .trail-pulse.soft {
+  stroke:#fff4ce; stroke-width:8; opacity:.23;
+  filter:blur(3px);
+}
+.service-light-trails .trail-delay { animation-delay:-13s; }
+@keyframes service-trail-flow { from{stroke-dashoffset:25} to{stroke-dashoffset:-975} }
+.footer-scene::after {
+  content:""; position:absolute; inset:0 0 auto; height:64px;
+  background:linear-gradient(180deg,#210900,transparent);
+  pointer-events:none;
+}
+@media(max-width:580px) {
+  main { --scene-fade:106px; }
+  .service:first-of-type { padding-top:22px; }
+  .service:last-of-type { padding-bottom:22px; }
+  .service-light-trails { opacity:.74; }
+  .service-light-trails .trail-pulse { stroke-width:1.8; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .service-light-trails .trail-pulse { display:none; }
+}
+
 </style>
 </head>
 <body>
@@ -370,6 +430,13 @@ main { background:#f4dfb7; }
   </div>
 </header>
 <main>
+<svg class="service-light-trails" viewBox="0 0 1440 3600" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g fill="none" vector-effect="non-scaling-stroke">
+<path d="M1288 -60 C1458 190 1150 360 1390 665 C1540 860 1280 1080 1080 1198 C850 1332 226 1160 96 1485 C-62 1840 245 2055 505 2188 C790 2335 1225 2205 1388 2515 C1532 2820 1180 3030 1370 3310 C1450 3435 1380 3560 1232 3660" class="trail-glass" vector-effect="non-scaling-stroke" pathLength="1000"/>
+<path d="M1320 -60 C1490 190 1184 360 1422 665 C1572 860 1312 1080 1112 1198 C882 1332 258 1160 128 1485 C-30 1840 277 2055 537 2188 C822 2335 1257 2205 1420 2515 C1564 2820 1212 3030 1402 3310 C1482 3435 1412 3560 1264 3660" class="trail-shadow" vector-effect="non-scaling-stroke" pathLength="1000"/>
+<path d="M55 -30 C-110 205 136 465 33 712 C-52 980 102 1200 350 1380 C595 1558 1260 1500 1390 1825 C1505 2100 1250 2270 1110 2400 C875 2624 168 2515 52 2850 C-45 3140 226 3440 91 3660" class="trail-glass" vector-effect="non-scaling-stroke" pathLength="1000"/>
+<path d="M1288 -60 C1458 190 1150 360 1390 665 C1540 860 1280 1080 1080 1198 C850 1332 226 1160 96 1485 C-62 1840 245 2055 505 2188 C790 2335 1225 2205 1388 2515 C1532 2820 1180 3030 1370 3310 C1450 3435 1380 3560 1232 3660" class="trail-pulse soft " vector-effect="non-scaling-stroke" pathLength="1000"/><path d="M1288 -60 C1458 190 1150 360 1390 665 C1540 860 1280 1080 1080 1198 C850 1332 226 1160 96 1485 C-62 1840 245 2055 505 2188 C790 2335 1225 2205 1388 2515 C1532 2820 1180 3030 1370 3310 C1450 3435 1380 3560 1232 3660" class="trail-pulse " vector-effect="non-scaling-stroke" pathLength="1000"/>
+<path d="M55 -30 C-110 205 136 465 33 712 C-52 980 102 1200 350 1380 C595 1558 1260 1500 1390 1825 C1505 2100 1250 2270 1110 2400 C875 2624 168 2515 52 2850 C-45 3140 226 3440 91 3660" class="trail-pulse soft trail-delay" vector-effect="non-scaling-stroke" pathLength="1000"/><path d="M55 -30 C-110 205 136 465 33 712 C-52 980 102 1200 350 1380 C595 1558 1260 1500 1390 1825 C1505 2100 1250 2270 1110 2400 C875 2624 168 2515 52 2850 C-45 3140 226 3440 91 3660" class="trail-pulse trail-delay" vector-effect="non-scaling-stroke" pathLength="1000"/>
+</g></svg>
   <section class="service" id="dir1">
     <div class="wrap">
       <div class="service-head">
