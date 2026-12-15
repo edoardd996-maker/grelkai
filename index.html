@@ -394,9 +394,12 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
             <li>Вы можете обрабатывать контакты самостоятельно или подключить наш колл-центр.</li>
           </ul>
         </div>
-        <div class="price-box price-request">
-          <div><h3>Индивидуальный расчёт</h3><p>Стоимость зависит от посещаемости сайта и объёма контактов.</p></div>
-          <a class="button" href="#contact">Узнать стоимость ↗</a>
+        <div class="price-box">
+          <h3>Стоимость контактов</h3>
+          <table class="price-table">
+            <thead><tr><th scope="col">Количество контактов</th><th scope="col">Цена за контакт</th></tr></thead>
+            <tbody><tr><td>От 1 000</td><td>33 ₽</td></tr><tr><td>От 2 000</td><td>30 ₽</td></tr><tr><td>От 3 000</td><td>27 ₽</td></tr><tr><td>От 5 000</td><td>24 ₽</td></tr><tr><td>От 10 000</td><td>20 ₽</td></tr></tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1003,10 +1006,6 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     return u=>{const n=clamp(u,0,1)*samples,k=Math.min(samples-1,Math.floor(n)),f=n-k;return [points[k][0]+(points[k+1][0]-points[k][0])*f,points[k][1]+(points[k+1][1]-points[k][1])*f];};
   };
   const tracks={
-    contacts:[
-      makePath('M780 404 C795 230 1095 98 1329 128 C1480 142 1631 207 1627 309 C1624 475 1353 649 1116 685 C877 724 614 669 614 559 C614 493 678 434 780 404 Z'),
-      makePath('M1432 378 C1558 410 1601 456 1599 509 C1595 608 1432 666 1235 687 C1017 711 814 682 706 630 C605 582 593 525 654 478 C705 438 811 405 905 383 C1090 341 1335 344 1432 378 Z')
-    ],
     call:[
       makePath('M888 239 C1095 41 1384 -43 1516 75 C1689 223 1589 469 1432 630 C1297 767 1083 839 899 809 C774 789 707 719 736 618 C755 554 823 506 898 487'),
       makePath('M953 251 C1094 114 1325 53 1453 182 C1482 212 1492 256 1496 307'),
@@ -1054,24 +1053,66 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
     [[648,298,220,208],'M659 339 C670 316 694 307 723 306 L788 303 C823 302 843 323 849 353 L859 419 C869 454 846 484 815 492 L739 501 C705 507 682 492 674 463 L652 376 C649 361 651 347 659 339 Z'],
     [[1406,575,180,170],'M1466 578 L1537 591 C1564 595 1581 616 1576 643 L1558 704 C1553 730 1534 742 1513 738 L1441 726 C1417 721 1406 702 1412 678 L1427 609 C1433 588 1447 576 1466 578 Z']
   ];
+  // One connected closed double winding; all objects use this exact trajectory.
+  // Two turns around the central icon and one around the minor radius.
+  function orbitRaw(u){
+    const a=u*TAU,theta=a*2;
+    const x=1134+(383+54*Math.cos(a))*Math.cos(theta);
+    const y=455+(218+51*Math.cos(a))*Math.sin(theta)-.135*(x-1134)+37*Math.sin(a);
+    return {x,y,z:Math.sin(theta)+.13*Math.sin(a)};
+  }
+  const arcLengths=[0];let orbitLength=0;
+  for(let i=1;i<=2048;i++){const a=orbitRaw((i-1)/2048),b=orbitRaw(i/2048);orbitLength+=Math.hypot(b.x-a.x,b.y-a.y);arcLengths.push(orbitLength);}
+  function orbitAt(u){
+    const target=u*orbitLength;let lo=0,hi=2048;
+    while(hi-lo>1){const m=(lo+hi)>>1;if(arcLengths[m]<target)lo=m;else hi=m;}
+    const frac=(target-arcLengths[lo])/(arcLengths[hi]-arcLengths[lo]||1);
+    return orbitRaw((lo+frac)/2048);
+  }
+  function ringLayer(front){
+    const c=document.createElement('canvas');c.width=W*2;c.height=H*2;
+    const ctx=c.getContext('2d');ctx.scale(2,2);ctx.lineCap='round';ctx.lineJoin='round';
+    function trace(offset=0){
+      ctx.beginPath();let drawing=false;
+      for(let i=0;i<=1000;i++){
+        const p=orbitAt(i/1000);
+        if((p.z>=0)!==front){drawing=false;continue;}
+        const x=p.x,y=p.y+offset;
+        if(!drawing){ctx.moveTo(x,y);drawing=true;}else ctx.lineTo(x,y);
+      }
+    }
+    // Broad, faint amber glow and a layered glass filament with crisp reflections.
+    const shades=ctx.createLinearGradient(700,180,1530,790);
+    shades.addColorStop(0,'#9a3303');shades.addColorStop(.19,'#ffa72f');
+    shades.addColorStop(.33,'#fff1b5');shades.addColorStop(.47,'#b14b0a');
+    shades.addColorStop(.66,'#ffb13d');shades.addColorStop(.83,'#fff1bd');shades.addColorStop(1,'#a24305');
+    ctx.shadowColor='#ff8a12';ctx.shadowBlur=14;ctx.strokeStyle='rgba(255,117,12,.22)';ctx.lineWidth=19;trace();ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle='#7a3007';ctx.lineWidth=11;trace();ctx.stroke();
+    ctx.strokeStyle=shades;ctx.lineWidth=8;trace();ctx.stroke();
+    ctx.strokeStyle='rgba(103,33,1,.62)';ctx.lineWidth=3.8;trace(1.1);ctx.stroke();
+    ctx.strokeStyle='rgba(255,224,151,.92)';ctx.lineWidth=1.95;trace(-2.1);ctx.stroke();
+    return c;
+  }
+  let rings=null;
+  const mainOutline=new Path2D('M1043 209 C1093 210 1285 228 1336 256 C1408 280 1443 345 1431 413 L1378 643 C1360 731 1328 766 1262 771 L992 739 C891 724 836 672 858 603 L910 352 C932 262 970 219 1043 209 Z');
   function frameContacts(ctx,img,plate,sprites,t){
+    if(!rings)rings=[ringLayer(false),ringLayer(true)];
     ctx.drawImage(plate,0,0,W,H);
-    const positions=sprites.map((sp,i)=>{
-      const phase=((t/(25+i*3)+[.25,.66,.89][i])%1);
-      const p=tracks.contacts[i%2](phase);
-      const front=p[1]>449,scale=((front?.84:.63)+.10*Math.sin(phase*TAU+.4))*(1-.24*Math.max(0,(p[0]-1480)/150));
-      return {sp,p,scale,front,angle:.11*Math.sin(phase*TAU+i)};
+    ctx.drawImage(rings[0],0,0,W,H);
+    const sp=sprites[0],w=152,h=152*sp.h/sp.w;
+    const positions=[0,1,2].map(i=>{
+      const phase=(t/33+i/3+.12)%1;
+      return {...orbitAt(phase),phase};
     });
     function drawIcon(v){
-      const {sp,p,scale,angle}=v;
-      ctx.save();ctx.translate(...p);ctx.rotate(angle);ctx.scale(scale,scale);
-      ctx.drawImage(sp.canvas,-sp.w/2,-sp.h/2,sp.w,sp.h);ctx.restore();
+      ctx.save();ctx.translate(v.x,v.y);ctx.rotate(.065*Math.sin(v.phase*TAU));
+      ctx.drawImage(sp.canvas,-w/2,-h/2,w,h);ctx.restore();
     }
-    positions.filter(v=>!v.front).forEach(drawIcon);
-    // The central tile occludes the satellites as they pass behind.
-    ctx.save();ctx.clip(new Path2D('M1043 209 C1093 210 1285 228 1336 256 C1408 280 1443 345 1431 413 L1378 643 C1360 731 1328 766 1262 771 L992 739 C891 724 836 672 858 603 L910 352 C932 262 970 219 1043 209 Z'));ctx.drawImage(plate,0,0,W,H);ctx.restore();
-    positions.filter(v=>v.front).forEach(drawIcon);
-    pulse(ctx,tracks.contacts[1],timed(t,7,1,5),.24);
+    positions.filter(v=>v.z<0).forEach(drawIcon);
+    // Back winding and its icons are naturally hidden by the main glass tile.
+    ctx.save();ctx.clip(mainOutline);ctx.drawImage(plate,0,0,W,H);ctx.restore();
+    ctx.drawImage(rings[1],0,0,W,H);
+    positions.filter(v=>v.z>=0).forEach(drawIcon);
   }
   const receiver=document.createElement('canvas');receiver.width=receiver.height=840;
   const rc=receiver.getContext('2d');
@@ -1123,12 +1164,12 @@ h3 { line-height: 1.25; letter-spacing: -.02em; }
       canvas.classList.add('ready');box.dataset.animation='running';box.dataset.motionFrame=String(Math.round(t*60));
     }
     function tick(now){if(!running)return;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;t+=dt;draw();raf=requestAnimationFrame(tick);}
-    function sync(){const should=ready&&visible&&!document.hidden&&!reduced.matches;if(should&&!running){running=true;last=0;raf=requestAnimationFrame(tick);}else if(!should&&running){running=false;cancelAnimationFrame(raf);box.dataset.animation='paused';}if(reduced.matches)canvas.classList.remove('ready');}
+    function sync(){const should=ready&&visible&&!document.hidden&&!reduced.matches;if(should&&!running){running=true;last=0;raf=requestAnimationFrame(tick);}else if(!should&&running){running=false;cancelAnimationFrame(raf);box.dataset.animation='paused';}if(reduced.matches){if(ready&&type==='contacts'){draw();box.dataset.animation='paused';}else canvas.classList.remove('ready');}}
     function init(){if(ready||!img.naturalWidth)return;
-      if(type==='contacts'){plate=new Image();plate.src='assets/contacts-orbit-plate.webp';plate.onload=()=>{sprites=iconSpecs.map(([crop,outline])=>sprite(img,crop,outline));ready=true;resize();sync();};}
+      if(type==='contacts'){plate=new Image();plate.src='assets/contacts-double-orbit-plate.webp';plate.onload=()=>{sprites=iconSpecs.map(([crop,outline])=>sprite(img,crop,outline));ready=true;resize();sync();};}
       else {ready=true;resize();sync();}
     }
-    new ResizeObserver(()=>{resize();if(ready&&!running&&!reduced.matches&&visible)draw();}).observe(box);
+    new ResizeObserver(()=>{resize();if(ready&&!running&&(!reduced.matches||type==='contacts')&&visible)draw();}).observe(box);
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{rootMargin:'80px',threshold:.01}).observe(box);
     document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);
     if(img.complete&&img.naturalWidth)init();else img.addEventListener('load',init,{once:true});
