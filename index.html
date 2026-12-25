@@ -397,14 +397,96 @@ main {
   .service-light-trails .trail-pulse { display:none; }
 }
 
+
+/* Seasonal styles are scoped to the date-controlled root class. */
+.holiday-controls[hidden],.holiday-lights[hidden],.holiday-notice[hidden] { display:none !important; }
+.holiday-controls { display:flex; align-items:center; gap:9px; margin-inline-start:auto; }
+.holiday-offer-button,.holiday-music-button {
+  min-height:44px; border:1px solid #ffcf8a85; border-radius:11px;
+  background:#751e2c; color:#fff1d2; font:inherit; font-size:14px; font-weight:700;
+  padding:8px 14px; cursor:pointer;
+}
+.holiday-offer-button:hover,.holiday-music-button:hover { background:#943142; }
+.holiday-music-button { min-width:44px; padding:6px; font-size:19px; }
+.holiday-music-button:focus-visible,.holiday-offer-button:focus-visible,.holiday-close:focus-visible { outline:2px solid #fff2c7; outline-offset:3px; }
+.holiday .hero { background:radial-gradient(ellipse at 74% 40%,#5f2215 0%,#451017 54%,#290812 100%); }
+.holiday .hero::after { background:linear-gradient(180deg,transparent,#290812); }
+.holiday .hero .nav-card { background:#561826c9; border-color:#efb67c66; }
+.holiday .hero .nav-card:hover { background:#7b2933d9; }
+.holiday main {
+  background:
+    linear-gradient(#290812,#73302a 38%,#d99a68 72%,#f8deb300) top / 100% var(--scene-fade) no-repeat,
+    linear-gradient(0deg,#290812,#73302a 38%,#d99a68 72%,#f5d39900) bottom / 100% var(--scene-fade) no-repeat,
+    radial-gradient(ellipse 75% 22% at 100% 34%,#b7593e48,transparent),
+    radial-gradient(ellipse 90% 27% at 0% 64%,#ba645b45,transparent),
+    linear-gradient(155deg,#ffe8c8,#f3cc94 36%,#ffe4bf 55%,#edbb85 90%);
+}
+.holiday .service { --amber-stroke:#a65a475f; }
+.holiday .service .price-action-primary { background:#732033; border-color:#8c3941; }
+.holiday .service .price-action-primary:hover { background:#903145; }
+.holiday .cta { background:#290812; }
+.holiday .footer-scene::after { background:linear-gradient(180deg,#290812,transparent); }
+.holiday-lights { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.holiday-lights::before {
+  content:""; position:absolute; top:0; right:0; width:clamp(190px,33vw,470px); aspect-ratio:3/2;
+  background:url('assets/holiday-ornament.webp') center / cover no-repeat;
+  mask-image:radial-gradient(ellipse 83% 95% at 97% 12%,#000 34%,transparent 100%);
+}
+.holiday .hero-copy { position:relative; z-index:1; }
+.holiday .cta .holiday-lights::before { width:clamp(160px,24vw,340px); opacity:.72; }
+.holiday-flake {
+  position:absolute; top:-12px; left:var(--left); width:var(--size); height:var(--size);
+  border-radius:50%; background:#fff6e2; opacity:.5; animation:holiday-snow var(--duration) var(--delay) linear infinite;
+}
+.holiday-flake:nth-child(4n) { background:#ffd36d; box-shadow:0 0 12px 2px #ffc057a1; animation-name:holiday-twinkle; top:var(--height); }
+@keyframes holiday-snow {
+  from { transform:translate3d(0,0,0); opacity:.04; }
+  24%,75% { opacity:.62; }
+  to { transform:translate3d(42px,98vh,0); opacity:0; }
+}
+@keyframes holiday-twinkle {
+  0%,100% { opacity:.16; }
+  45% { opacity:.8; }
+  70% { opacity:.35; }
+}
+.holiday-dialog {
+  box-sizing:border-box; width:min(820px,calc(100% - 24px)); max-height:calc(100dvh - 24px);
+  background:#44111c; color:#fff4de; border:1px solid #e8ab77; border-radius:17px;
+  padding:0; overflow:auto; box-shadow:0 24px 80px #190705ad;
+}
+.holiday-dialog::backdrop { background:#190908c9; }
+.holiday-dialog-bar {
+  position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:9px 14px; background:#44111c; color:#fff4de;
+}
+.holiday-dialog-bar h2 { font-size:clamp(15px,3vw,20px); margin:0; }
+.holiday-close { width:44px; height:44px; flex:none; background:#782739; border:1px solid #dfa66b90; border-radius:9px; color:#fff; font-size:24px; cursor:pointer; }
+.holiday-notice { margin:0; padding:10px 16px; background:#843247; }
+.holiday-dialog img { display:block; width:100%; height:auto; }
+.holiday-dialog-tools { display:flex; flex-wrap:wrap; gap:10px 20px; padding:12px 16px; }
+.holiday-dialog-tools a { color:#ffe2ab; text-decoration:underline; }
+@media(max-width:700px) {
+  .holiday .hero-top { flex-wrap:wrap; }
+  .holiday-controls { width:100%; justify-content:flex-start; margin-inline-start:0; }
+  .holiday-lights::before { right:-30px; opacity:.64; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .holiday-flake { animation:none; display:none; }
+}
+
 </style>
 </head>
 <body>
 <header class="hero" id="top">
+  <div class="holiday-lights" aria-hidden="true" hidden></div>
   <div class="wrap">
     <div class="hero-top">
       <span class="logo" role="img" aria-label="Грелка"></span>
       <span class="overline">Коммерческое предложение</span>
+      <div class="holiday-controls" id="holiday-controls" hidden>
+        <button type="button" class="holiday-offer-button" id="holiday-offer">Новогоднее предложение</button>
+        <button type="button" class="holiday-music-button" id="holiday-music" aria-label="Включить музыку" title="Включить музыку">♫</button>
+      </div>
     </div>
     <div class="hero-stage">
     <div class="hero-copy">
@@ -561,6 +643,7 @@ main {
   </section>
 </main>
 <footer class="cta" id="contact">
+  <div class="holiday-lights" aria-hidden="true" hidden></div>
   <div class="footer-scene" aria-hidden="true"><canvas id="footer-beads"></canvas></div>
   <div class="wrap">
     <h2>Готовы увеличить поток клиентов?</h2>
@@ -1338,5 +1421,100 @@ main {
 })();
 </script>
 
+<dialog class="holiday-dialog" id="holiday-dialog" aria-labelledby="holiday-offer-title">
+  <div class="holiday-dialog-bar">
+    <h2 id="holiday-offer-title">Новогоднее предложение</h2>
+    <form method="dialog"><button class="holiday-close" aria-label="Закрыть" autofocus>×</button></form>
+  </div>
+  <p class="holiday-notice" id="holiday-notice" hidden>Акция завершилась 30 декабря 2026 года.</p>
+  <img id="holiday-poster" width="1448" height="2048" alt="Новогоднее предложение «Грелки». Скидка 20% на контакты и обработку колл-центром при оплате до 30 декабря включительно.">
+  <div class="holiday-dialog-tools">
+    <a href="assets/holiday-offer-2027.webp" target="_blank" rel="noopener">Открыть в полном размере</a>
+    <a href="tel:+79963367665">Позвонить Эдуарду</a>
+  </div>
+</dialog>
+<script>
+(() => {
+  const holidayEnds = Date.parse('2027-01-03T00:00:00+03:00');
+  const offerEnds = Date.parse('2026-12-31T00:00:00+03:00');
+  const controls = document.getElementById('holiday-controls');
+  const offer = document.getElementById('holiday-offer');
+  const music = document.getElementById('holiday-music');
+  const dialog = document.getElementById('holiday-dialog');
+  const notice = document.getElementById('holiday-notice');
+  const poster = document.getElementById('holiday-poster');
+  const decorations = document.querySelectorAll('.holiday-lights');
+  const root = document.documentElement;
+  let timer;
+  let audio;
+  let gestureRetry = false;
+  function refreshMusicLabel() {
+    const playing = audio && !audio.paused;
+    const label = playing ? 'Выключить музыку' : 'Включить музыку';
+    music.setAttribute('aria-label', label);
+    music.title = label;
+    music.textContent = playing ? '♪' : '♫';
+  }
+  function playMusic() {
+    if (!audio || Date.now() >= holidayEnds) return;
+    audio.play().catch(error => {
+      gestureRetry = error.name === 'NotAllowedError';
+      refreshMusicLabel();
+    });
+  }
+  function refreshSeason() {
+    clearTimeout(timer);
+    const now = Date.now();
+    const active = now < holidayEnds;
+    root.classList.toggle('holiday', active);
+    controls.hidden = !active;
+    notice.hidden = now < offerEnds;
+    decorations.forEach(layer => { layer.hidden = !active; });
+    if (!active) {
+      gestureRetry = false;
+      if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio = undefined; }
+      if (dialog.open) dialog.close();
+      return;
+    }
+    const next = now < offerEnds ? offerEnds : holidayEnds;
+    timer = setTimeout(refreshSeason, Math.min(next - now, 2147483647));
+  }
+  refreshSeason();
+  if (controls.hidden) return;
+  decorations.forEach(layer => {
+    for (let i = 0; i < 30; i++) {
+      const flake = document.createElement('span');
+      flake.className = 'holiday-flake';
+      flake.style.cssText = '--left:' + ((i * 43 + 7) % 97) + '%;--height:' + ((i * 27 + 5) % 90) + '%;--size:' + (2 + i % 4) + 'px;--duration:' + (9 + i % 11) + 's;--delay:-' + ((i * 7) % 17) + 's';
+      layer.append(flake);
+    }
+  });
+  offer.addEventListener('click', () => {
+    refreshSeason();
+    if (controls.hidden) return;
+    if (!poster.hasAttribute('src')) poster.src = 'assets/holiday-offer-2027.webp';
+    if (!dialog.open) dialog.showModal();
+  });
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  audio = new Audio('assets/holiday-music.mp3');
+  audio.loop = true;
+  audio.addEventListener('play', refreshMusicLabel);
+  audio.addEventListener('pause', refreshMusicLabel);
+  music.addEventListener('click', () => {
+    gestureRetry = false;
+    if (!audio) return;
+    if (audio.paused) playMusic();
+    else audio.pause();
+  });
+  document.addEventListener('click', event => {
+    if (!event.isTrusted || !gestureRetry || event.target.closest('#holiday-music')) return;
+    gestureRetry = false;
+    playMusic();
+  });
+  document.addEventListener('visibilitychange', refreshSeason);
+  window.addEventListener('pageshow', refreshSeason);
+  playMusic();
+})();
+</script>
 </body>
 </html>
