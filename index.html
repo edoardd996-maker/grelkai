@@ -406,19 +406,43 @@ main {
   min-height:44px; border:1px solid #ffcf8a85; border-radius:11px;
   color:#fff1d2; font:inherit; font-size:14px; font-weight:700; padding:8px 14px; cursor:pointer;
 }
+
 .holiday-offer-button {
-  background:linear-gradient(112deg,#9b2b3c 0%,#b14b44 45%,#7f1c30 100%);
-  border-color:#f5bc76;
-  box-shadow:inset 0 1px 0 #ffd59b75,0 0 20px #f4a54d50;
-  animation:holiday-button-glow 3.8s ease-in-out infinite;
+  position:relative; isolation:isolate; display:inline-flex; align-items:center; gap:9px;
+  min-height:46px; padding:9px 16px; border:1px solid #fff3bd;
+  background:linear-gradient(115deg,#ffd080 1%,#fff5ce 24%,#ed9e4d 49%,#ffdfa1 71%,#ffd080 98%);
+  background-size:240% 100%; color:#451326; font-weight:800;
+  box-shadow:inset 0 1px 0 #fff8df,0 0 18px #ffbd5ca6,0 4px 18px #26071496;
+  animation:holiday-button-glow 3.2s ease-in-out infinite;
 }
-.holiday-offer-button:hover { background:#a83d49; }
+.holiday-offer-button:hover { color:#330b18; filter:brightness(1.09); }
+.holiday-offer-button:active { transform:translateY(1px); }
+.holiday-cta-arrow { font-size:17px; line-height:1; }
+.holiday-cta-lights {
+  position:absolute; inset:-4px 12px; display:flex; justify-content:space-between;
+  align-items:flex-start; pointer-events:none;
+}
+.holiday-cta-lights i {
+  width:6px; height:6px; border-radius:50%; background:#fff6ce;
+  box-shadow:0 0 5px 1px #fff3bd,0 0 13px 3px #ffd073;
+  animation:holiday-cta-bulb 2.8s ease-in-out infinite;
+  animation-delay:calc(var(--bulb) * -.23s);
+}
+.holiday-cta-lights i:nth-child(even) { align-self:flex-end; background:#fff0d6; }
 .holiday-music-button { min-width:44px; padding:6px; font-size:19px; background:#6b1c2a; }
 .holiday-music-button:hover { background:#943142; }
 .holiday-music-button:focus-visible, .holiday-offer-button:focus-visible, .holiday-close:focus-visible { outline:2px solid #fff2c7; outline-offset:3px; }
 @keyframes holiday-button-glow {
-  0%,100% { box-shadow:inset 0 1px 0 #ffd59b75,0 0 16px #f4a54d44; }
-  50% { box-shadow:inset 0 1px 0 #ffebba99,0 0 26px #f9b55888; }
+  0%,100% { background-position:0% 50%; box-shadow:inset 0 1px 0 #fff8df,0 0 14px #ffbd5c9c,0 4px 18px #26071496; }
+  50% { background-position:100% 50%; box-shadow:inset 0 1px 0 #fff8df,0 0 32px #ffc772d1,0 4px 18px #26071496; }
+}
+@keyframes holiday-cta-bulb {
+  0%,100% { opacity:.28; transform:scale(.75); }
+  38% { opacity:1; transform:scale(1.18); }
+  68% { opacity:.54; transform:scale(.9); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .holiday-offer-button,.holiday-cta-lights i { animation:none; }
 }
 .holiday .hero { background:radial-gradient(ellipse at 75% 38%,#682810 0%,#530d24 58%,#280811 100%); }
 .holiday .hero::after { background:linear-gradient(180deg,transparent,#290812); }
@@ -532,7 +556,7 @@ main {
       <span class="logo" role="img" aria-label="Грелка"></span>
       <span class="overline">Коммерческое предложение</span>
       <div class="holiday-controls" id="holiday-controls" hidden>
-        <button type="button" class="holiday-offer-button" id="holiday-offer">Новогоднее предложение</button>
+        <button type="button" class="holiday-offer-button" id="holiday-offer">Новогоднее предложение <span class="holiday-cta-arrow" aria-hidden="true">↗</span><span class="holiday-cta-lights" aria-hidden="true"><i style="--bulb:0"></i><i style="--bulb:1"></i><i style="--bulb:2"></i><i style="--bulb:3"></i><i style="--bulb:4"></i><i style="--bulb:5"></i><i style="--bulb:6"></i><i style="--bulb:7"></i><i style="--bulb:8"></i><i style="--bulb:9"></i></span></button>
         <button type="button" class="holiday-music-button" id="holiday-music" aria-label="Включить музыку" title="Включить музыку">♫</button>
       </div>
     </div>
@@ -1553,26 +1577,35 @@ main {
     if (!dialog.open) dialog.showModal();
   });
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  audio = new Audio('assets/holiday-synth-pop.mp3');
+  audio = new Audio();
   audio.loop = true;
-  audio.addEventListener('play', refreshMusicLabel);
+  audio.autoplay = !mutedByVisitor;
+  audio.preload = mutedByVisitor ? 'none' : 'auto';
+  audio.addEventListener('play', () => {
+    gestureRetry = false;
+    refreshMusicLabel();
+  });
   audio.addEventListener('pause', refreshMusicLabel);
+  audio.src = 'assets/holiday-chamber-melody.mp3';
   music.addEventListener('click', () => {
     gestureRetry = false;
     if (!audio) return;
     mutedByVisitor = !audio.paused;
     try { sessionStorage.setItem('grelka-holiday-muted', mutedByVisitor ? '1' : '0'); } catch {}
+    audio.autoplay = !mutedByVisitor;
     if (mutedByVisitor) audio.pause();
     else playMusic();
   });
   function retryOnInteraction(event) {
-    if (!event.isTrusted || !gestureRetry || event.target.closest?.('#holiday-music')) return;
+    if (!event.isTrusted || mutedByVisitor || !gestureRetry || event.target.closest?.('#holiday-music')) return;
     if (event.type === 'keydown' && (event.key === 'Escape' || event.repeat)) return;
-    gestureRetry = false;
+    if (event.type === 'pointerup' && event.pointerType === 'mouse') return;
     playMusic();
   }
-  document.addEventListener('click', retryOnInteraction);
-  document.addEventListener('keydown', retryOnInteraction);
+  document.addEventListener('click', retryOnInteraction, true);
+  document.addEventListener('pointerup', retryOnInteraction, true);
+  document.addEventListener('touchend', retryOnInteraction, { capture:true, passive:true });
+  document.addEventListener('keydown', retryOnInteraction, true);
   document.addEventListener('visibilitychange', refreshSeason);
   window.addEventListener('pageshow', refreshSeason);
   playMusic();
